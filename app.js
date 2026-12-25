@@ -521,7 +521,7 @@ function navLeftHtml() {
   return '<span class="nav-left">' +
     `<a href="${homeHref()}"${k === "pfa" ? ' class="nav-active" aria-current="page"' : ""}>Home</a>` +
     `<a href="${pageHref("wallet")}"${k === "wallet" ? ' class="nav-active" aria-current="page"' : ""}>Wallet</a>` +
-    `<a href="${civshopsHref("home/")}" target="_blank" rel="noopener noreferrer">CivShops</a>` +
+    `<a href="${civshopsHref("home/")}">CivShops</a>` +
     "</span>";
 }
 function navDiscordHtml() {
