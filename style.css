@@ -4774,16 +4774,23 @@ html.pfa-locked body > *:not(#pfa-gate) { visibility: hidden !important; }
 
 .pfa-home-page main { padding-top: 18px; }
 .pfa-hero {
-  display: grid; gap: 18px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+  align-items: stretch;
   margin-bottom: 22px;
 }
 .pfa-hero-banner {
-  display: block; width: 100%; height: auto;
+  display: block;
+  width: 180px;
+  height: auto;
+  image-rendering: pixelated;
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--line) 70%, var(--warn) 30%);
+  background: #0a0a0a;
 }
 .pfa-hero-copy {
-  display: grid; gap: 8px; justify-items: start;
+  display: grid; gap: 8px; justify-items: start; align-content: center;
   padding: 22px;
   border: 1px solid color-mix(in srgb, var(--line) 70%, var(--accent) 30%);
   border-radius: 14px;
@@ -4791,7 +4798,6 @@ html.pfa-locked body > *:not(#pfa-gate) { visibility: hidden !important; }
     radial-gradient(circle at 12% 20%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 42%),
     var(--panel);
 }
-.pfa-hero-mark { border-radius: 16px; image-rendering: pixelated; }
 .pfa-hero h1 { margin: 0; font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: .06em; }
 .pfa-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .pfa-hero-actions .primary,
@@ -4820,5 +4826,8 @@ html.pfa-locked body > *:not(#pfa-gate) { visibility: hidden !important; }
 .pfa-card p { margin: 0; color: var(--dim); }
 .pfa-card:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 @media (max-width: 720px) {
+  .pfa-hero { grid-template-columns: 1fr; justify-items: center; }
+  .pfa-hero-banner { width: 140px; }
+  .pfa-hero-copy { width: 100%; }
   .pfa-grid { grid-template-columns: 1fr; }
 }
