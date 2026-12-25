@@ -51,9 +51,9 @@
 <nav id="nav"></nav><script>try{var h=JSON.parse(localStorage.getItem("civshops_nav_hint")||"null");if(h&&h.uid)document.getElementById("nav").className="nav-logged"}catch(e){}</script>
 <main>
   <header class="page-hero">
-    <span class="page-eyebrow">Wallet</span>
+    <span class="page-eyebrow">PFA</span>
     <h1>Wallet</h1>
-    <p class="sub" id="wallet-sub">Diamonds can be spent or withdrawn. A head admin checks each deposit and withdrawal.</p>
+    <p class="sub" id="wallet-sub">This is the same wallet as CivShops. Diamonds can be spent or withdrawn. A head admin checks each deposit and withdrawal.</p>
   </header>
   <div id="gate" class="panel" hidden>
     <p id="gate-text">Log in to use the wallet.</p>
@@ -101,7 +101,7 @@
         <button type="button" class="primary" id="wd-go">Request withdrawal</button>
       </div>
       <div class="wallet-form" id="transfer-form" hidden>
-        <label>CivShops username
+        <label>Username
           <input id="tf-user" type="text" maxlength="32" autocomplete="off" placeholder="username">
         </label>
         <label>Diamonds to send
@@ -115,7 +115,7 @@
     <div class="panel" id="promo-panel" hidden>
       <h2 style="margin-top:0;font-size:1.1rem">Free diamonds</h2>
       <p class="meta" id="promo-note" style="margin:0 0 10px">For accounts created from 23 December, through 15 January. Finished tasks pay into this wallet automatically.</p>
-      <p class="meta" style="margin:0 0 10px">Scan task: <a href="../mod/CivShops-1.1.6-1.21.11.jar" download>download CivShops mod 1.1.6</a> for Minecraft 1.21.11. Other Minecraft versions are on the <a href="../mod/">mod page</a>.</p>
+      <p class="meta" style="margin:0 0 10px">Scan task: <a href="https://civshops.pengworld.net/mod/CivShops-1.1.6-1.21.11.jar" download>download CivShops mod 1.1.6</a> for Minecraft 1.21.11. Other Minecraft versions are on the <a href="https://civshops.pengworld.net/mod/">CivShops mod page</a>.</p>
       <div id="promo-tasks"></div>
     </div>
 
@@ -137,7 +137,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="../app.js?v=96"></script>
+<script src="../app.js?v=97"></script>
 <script>
 (function () {
   const msg = document.getElementById("msg");
@@ -191,8 +191,8 @@
     if (creditTotal) creditTotal.hidden = !hasCredit;
     const sub = document.getElementById("wallet-sub");
     if (sub) sub.textContent = hasCredit
-      ? "Credit pays for orders first and cannot be withdrawn. Diamonds can be spent or withdrawn. A head admin checks each deposit and withdrawal."
-      : "Diamonds can be spent or withdrawn. A head admin checks each deposit and withdrawal.";
+      ? "Same balance as CivShops. Credit pays for orders first and cannot be withdrawn. Diamonds can be spent or withdrawn. A head admin checks each deposit and withdrawal."
+      : "Same balance as CivShops. Diamonds can be spent or withdrawn. A head admin checks each deposit and withdrawal.";
     const hint = document.getElementById("wd-hint");
     if (hint) hint.innerHTML = `Withdrawals start at 5 diamonds. You can withdraw up to ${esc(String(diamonds))} diamonds.${hasCredit ? " Credit cannot be withdrawn." : ""} Filled from <a href="../settings/">settings</a> when you have saved one. If you have not, type the sort code here each time. The diamonds are held until a head admin sends them and marks the withdrawal paid.`;
     const transferHint = document.getElementById("tf-hint");

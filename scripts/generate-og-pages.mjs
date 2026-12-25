@@ -1,8 +1,7 @@
 /**
- * Generate static Open Graph landing pages next to the SPA routes:
- *   /shops/{name-slug}/                  → shop card then redirect to /shops/?id=
- *   /shops/{name-slug}/listing/{id}/     → listing card then redirect to /shops/?id=&listing=
+ * Generate static Open Graph landing pages for PFA profile routes:
  *   /profile/{username}/                 → profile card then redirect to /profile/?name=
+ * Shop pages live on CivShops, not on this site.
  *
  * Discord/Slack read the static HTML (no JS). Humans get redirected to the app.
  *
@@ -81,7 +80,7 @@ function pageHtml({ title, description, url, image, authorName, redirectUrl }) {
 <script>
 (function(){var p=location.pathname||"/";var b=(p==="/PFA-CivMC"||p.indexOf("/PFA-CivMC/")===0)?"/PFA-CivMC":"";document.write('<script src="'+b+'/gate.js?v=3"><\\/script>');})();
 </script>
-<title>${esc(title)} · CivShops</title>
+<title>${esc(title)} · PFA</title>
 <meta name="description" content="${esc(description)}">
 <meta name="theme-color" content="${THEME}">
 <meta property="og:type" content="website">
@@ -144,91 +143,9 @@ async function cleanLanders(dir, mode) {
 }
 
 async function main() {
-  await cleanLanders(join(ROOT, "shops"), "shops");
   await cleanLanders(join(ROOT, "profile"), "profile");
 
-  const shops = await sb(
-    "shops?select=id,name,styled_name,description,city,nation,icon_item,icon_path,x,z,owner_id,archived,is_open,timed_out,profiles!shops_owner_id_fkey(username,mc_username,timed_out)&archived=eq.false&is_open=eq.true&timed_out=eq.false&order=id",
-  );
-
-  const visible = [];
-  for (const s of shops || []) {
-    const owner = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
-    if (owner && owner.timed_out) continue;
-    visible.push(s);
-  }
-  const slugById = assignShopSlugs(visible);
-
-  const listings = await sb(
-    "listings?select=id,shop_id,want_item,want_amount,want_unit,sell_item,sell_amount,sell_unit,in_stock,timed_out,enchants,notes&timed_out=eq.false&order=id&limit=5000",
-  );
-  const listingsByShop = new Map();
-  for (const l of listings || []) {
-    if (l == null || l.shop_id == null) continue;
-    const k = Number(l.shop_id);
-    if (!listingsByShop.has(k)) listingsByShop.set(k, []);
-    listingsByShop.get(k).push(l);
-  }
-
-  const sitemap = ["/home/", "/market/", "/shops/"].map((u) => SITE + u);
-  let shopN = 0;
-  let listingN = 0;
-  for (const s of visible) {
-    const owner = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
-    const name = stripMc(s.styled_name || s.name || "Shop") || "Shop";
-    const ownerName = (owner && (owner.username || owner.mc_username)) || "";
-    const place = placeLine(s.city, s.nation);
-    const bits = [];
-    if (ownerName) bits.push("Owner: " + ownerName);
-    if (place) bits.push(place);
-    if (s.x != null && s.z != null) bits.push(s.x + ", " + s.z);
-    let desc = stripMc(s.description || "").replace(/\s+/g, " ").slice(0, 180);
-    if (!desc) desc = bits.join(" | ") || "Shop listing on CivShops.";
-    else if (bits.length) desc = desc + " | " + bits.join(" | ");
-    const image = s.icon_path ? storageUrl(s.icon_path) : itemImg(s.icon_item || "chest");
-    const slug = slugById.get(s.id) || ("shop-" + s.id);
-    const landerUrl = SITE + "/shops/" + encodeURIComponent(slug) + "/";
-    const spaUrl = SITE + "/shops/?id=" + s.id;
-    const dir = join(ROOT, "shops", slug);
-    await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, "index.html"), pageHtml({
-      title: name,
-      description: desc.slice(0, 300),
-      url: landerUrl,
-      redirectUrl: spaUrl,
-      image,
-      authorName: ownerName,
-    }));
-    sitemap.push(landerUrl);
-    shopN++;
-
-    const shopListings = listingsByShop.get(Number(s.id)) || [];
-    for (const l of shopListings) {
-      const want = [l.want_amount, l.want_unit, l.want_item].filter((x) => x != null && String(x).trim() !== "").join(" ");
-      const sell = [l.sell_amount, l.sell_unit, l.sell_item].filter((x) => x != null && String(x).trim() !== "").join(" ");
-      const trade = (want && sell) ? (want + " -> " + sell) : (sell || want || "Listing");
-      const lBits = [name];
-      if (ownerName) lBits.push("Owner: " + ownerName);
-      if (place) lBits.push(place);
-      if (l.in_stock === false) lBits.push("out of stock");
-      if (l.enchants) lBits.push(String(l.enchants).replace(/\s+/g, " ").slice(0, 80));
-      const lDesc = (trade + " | " + lBits.join(" | ")).slice(0, 300);
-      const lImage = itemImg(l.sell_item || s.icon_item || "chest");
-      const lUrl = SITE + "/shops/" + encodeURIComponent(slug) + "/listing/" + l.id + "/";
-      const lSpa = SITE + "/shops/?id=" + s.id + "&listing=" + l.id;
-      const lDir = join(dir, "listing", String(l.id));
-      await mkdir(lDir, { recursive: true });
-      await writeFile(join(lDir, "index.html"), pageHtml({
-        title: trade + " · " + name,
-        description: lDesc,
-        url: lUrl,
-        redirectUrl: lSpa,
-        image: lImage,
-        authorName: ownerName || name,
-      }));
-      listingN++;
-    }
-  }
+  const sitemap = ["/", "/wallet/", "/login/", "/profile/"].map((u) => SITE + u);
 
   const profiles = await sb(
     "profiles?select=id,username,mc_username,discord_username,bio,avatar_path,is_business,is_nation,place_city,place_nation,verified_at,timed_out&timed_out=eq.false&order=username",
@@ -287,9 +204,7 @@ async function main() {
   );
 
   console.log(
-    "Generated OG landers: " + shopN + " shops → shops/{slug}/, " +
-    listingN + " listings → shops/{slug}/listing/{id}/, " +
-    profN + " profiles → profile/{username}/",
+    "Generated OG landers: " + profN + " profiles → profile/{username}/",
   );
 }
 

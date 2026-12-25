@@ -218,8 +218,14 @@ function homeHref() {
   return siteBase() + "/";
 }
 /** Build /home/, /shops/?id=1, etc. search: string|URLSearchParams|object; hash optional. */
-function pageHref(slug, search, hash) {
-  const s = String(slug || "home").replace(/^\/+|\/+$/g, "").toLowerCase();
+const CIVSHOPS_PUBLIC = "https://civshops.pengworld.net";
+const CIVSHOPS_PAGES = new Set([
+  "home", "market", "dashboard", "shops", "favourites", "moderation", "admin", "ads",
+  "unknown", "deliveries", "basket", "logs", "import", "mod", "guides"
+]);
+function civshopsHref(path, search, hash) {
+  let p = String(path || "").replace(/^\/+/, "");
+  if (p && !p.endsWith("/") && !p.includes("?") && !/\.[a-z0-9]+$/i.test(p.split("/").pop() || "")) p += "/";
   let q = "";
   if (search != null && search !== "") {
     if (typeof search === "string") q = search.startsWith("?") ? search : "?" + search;
@@ -231,6 +237,23 @@ function pageHref(slug, search, hash) {
   }
   let h = "";
   if (hash != null && hash !== "") h = String(hash).startsWith("#") ? String(hash) : "#" + hash;
+  return CIVSHOPS_PUBLIC + "/" + p + q + h;
+}
+function pageHref(slug, search, hash) {
+  const s = String(slug || "pfa").replace(/^\/+|\/+$/g, "").toLowerCase();
+  let q = "";
+  if (search != null && search !== "") {
+    if (typeof search === "string") q = search.startsWith("?") ? search : "?" + search;
+    else {
+      const ps = search instanceof URLSearchParams ? search : new URLSearchParams(search);
+      const str = ps.toString();
+      q = str ? "?" + str : "";
+    }
+  }
+  let h = "";
+  if (hash != null && hash !== "") h = String(hash).startsWith("#") ? String(hash) : "#" + hash;
+  if (s === "pfa" || s === "index" || s === "") return siteBase() + "/" + q.replace(/^\?/, q ? "?" : "") + h;
+  if (CIVSHOPS_PAGES.has(s)) return civshopsHref(s + "/", search, hash);
   return siteBase() + "/" + s + "/" + q + h;
 }
 /** Canonical public site (custom domain). Used for share links + OG canonical URLs. */
@@ -320,9 +343,9 @@ async function loadShopSlugPeers() {
  * With a listing id: /shops/pfa-exchange-1/listing/25/ (static OG lander + deep link).
  */
 function shopPath(shop, search, peers) {
-  if (!shop || shop.id == null) return pageHref("shops");
+  if (!shop || shop.id == null) return civshopsHref("shops/");
   const slug = encodeURIComponent(shopSlug(shop, peers));
-  const base = siteBase() + "/shops/" + slug + "/";
+  const base = CIVSHOPS_PUBLIC + "/shops/" + slug + "/";
   if (search == null || search === "") return base;
   if (typeof search === "string") {
     return base + (search.startsWith("?") ? search : "?" + search);
@@ -333,7 +356,7 @@ function shopPath(shop, search, peers) {
   const listing = ps.get("listing");
   if (listing) {
     ps.delete("listing");
-    let path = siteBase() + "/shops/" + slug + "/listing/" + encodeURIComponent(String(listing)) + "/";
+    let path = CIVSHOPS_PUBLIC + "/shops/" + slug + "/listing/" + encodeURIComponent(String(listing)) + "/";
     const str = ps.toString();
     if (str) path += "?" + str;
     return path;
@@ -342,7 +365,7 @@ function shopPath(shop, search, peers) {
   return str ? base + "?" + str : base;
 }
 function shopShareUrl(shop, search, peers) {
-  if (!shop || shop.id == null) return SITE_PUBLIC + "/shops/";
+  if (!shop || shop.id == null) return CIVSHOPS_PUBLIC + "/shops/";
   // Build from shopPath so listing deep links stay in sync (path form for OG landers).
   const rel = shopPath(shop, search, peers);
   if (rel.startsWith("http://") || rel.startsWith("https://")) return rel;
@@ -497,10 +520,8 @@ function navLeftHtml() {
   const k = navPageKey();
   return '<span class="nav-left">' +
     `<a href="${homeHref()}"${k === "pfa" ? ' class="nav-active" aria-current="page"' : ""}>Home</a>` +
-    `<a href="${pageHref("home")}"${k === "find" ? ' class="nav-active" aria-current="page"' : ""}>CivShops</a>` +
-    `<a href="${pageHref("market")}"${k === "market" ? ' class="nav-active" aria-current="page"' : ""}>Market</a>` +
-    `<a href="${pageHref("mod")}"${k === "mod" ? ' class="nav-active" aria-current="page"' : ""}>Mod</a>` +
-    navDeliveryIconsHtml("d") +
+    `<a href="${pageHref("wallet")}"${k === "wallet" ? ' class="nav-active" aria-current="page"' : ""}>Wallet</a>` +
+    `<a href="${civshopsHref("home/")}" target="_blank" rel="noopener noreferrer">CivShops</a>` +
     "</span>";
 }
 function navDiscordHtml() {
@@ -660,9 +681,96 @@ function wireNavMenu() {
     });
   }
 }
+/** Share the Supabase session across pengworld.net so PFA and CivShops use one login. */
+function pengworldAuthStorage() {
+  const host = typeof location !== "undefined" ? (location.hostname || "") : "";
+  const shared = host === "pengworld.net" || host.endsWith(".pengworld.net");
+  const CHUNK = 1400;
+  const prefix = "pwauth.";
+  const outName = "pwauth.out";
+  function cookieGet(name) {
+    const raw = "; " + (document.cookie || "");
+    const parts = raw.split("; " + name + "=");
+    if (parts.length < 2) return null;
+    try { return decodeURIComponent(parts.pop().split(";").shift()); } catch (e) { return null; }
+  }
+  function cookieSet(name, value, maxAge) {
+    let s = name + "=" + encodeURIComponent(value) + "; Path=/; SameSite=Lax";
+    if (shared) s += "; Domain=.pengworld.net";
+    if (location.protocol === "https:") s += "; Secure";
+    if (maxAge != null) s += "; Max-Age=" + maxAge;
+    document.cookie = s;
+  }
+  function cookieClear(name) {
+    cookieSet(name, "", 0);
+    if (shared) {
+      document.cookie = name + "=; Path=/; Max-Age=0; SameSite=Lax";
+    }
+  }
+  function clearChunks(key) {
+    const n = Number(cookieGet(prefix + key + ".n") || "0");
+    for (let i = 0; i < Math.max(n, 12); i++) cookieClear(prefix + key + "." + i);
+    cookieClear(prefix + key + ".n");
+  }
+  function readChunks(key) {
+    const n = Number(cookieGet(prefix + key + ".n") || "0");
+    if (!n) return null;
+    let out = "";
+    for (let i = 0; i < n; i++) {
+      const part = cookieGet(prefix + key + "." + i);
+      if (part == null) return null;
+      out += part;
+    }
+    return out;
+  }
+  function writeChunks(key, value) {
+    clearChunks(key);
+    const n = Math.max(1, Math.ceil(String(value).length / CHUNK));
+    const ttl = 60 * 60 * 24 * 400;
+    for (let i = 0; i < n; i++) cookieSet(prefix + key + "." + i, String(value).slice(i * CHUNK, (i + 1) * CHUNK), ttl);
+    cookieSet(prefix + key + ".n", String(n), ttl);
+  }
+  return {
+    getItem(key) {
+      try {
+        if (shared && cookieGet(outName) === "1") {
+          try { localStorage.removeItem(key); } catch (e) {}
+          return null;
+        }
+        if (shared) {
+          const fromCookie = readChunks(key);
+          if (fromCookie != null) {
+            try { localStorage.setItem(key, fromCookie); } catch (e) {}
+            return fromCookie;
+          }
+        }
+        let local = null;
+        try { local = localStorage.getItem(key); } catch (e) {}
+        if (shared && local) {
+          try { writeChunks(key, local); cookieClear(outName); } catch (e) {}
+        }
+        return local;
+      } catch (e) {
+        try { return localStorage.getItem(key); } catch (err) { return null; }
+      }
+    },
+    setItem(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) {}
+      if (!shared) return;
+      try { writeChunks(key, value); cookieClear(outName); } catch (e) {}
+    },
+    removeItem(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+      if (!shared) return;
+      try { clearChunks(key); cookieSet(outName, "1", 60 * 60 * 24 * 400); } catch (e) {}
+    }
+  };
+}
 let sb;
 try {
-  sb = USE_MOCK ? mockClient() : supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  sb = USE_MOCK ? mockClient() : supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { storage: pengworldAuthStorage(), persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
 } catch (e) { console.error(e); }
 // users log in with a username, supabase wants an email, so we fake one
 const FAKE_DOMAIN = "@civmc.local";
@@ -2692,11 +2800,11 @@ function safeAuthReturn(raw) {
     return null;
   }
 }
-function postAuthDest(fallback = "home") {
+function postAuthDest(fallback = "pfa") {
   const q = new URLSearchParams(location.search);
-  return safeAuthReturn(q.get("next") || q.get("return") || q.get("redirect")) || pageHref(fallback || "home");
+  return safeAuthReturn(q.get("next") || q.get("return") || q.get("redirect")) || pageHref(fallback || "pfa");
 }
-function goPostAuth(fallback = "home") {
+function goPostAuth(fallback = "pfa") {
   location.href = postAuthDest(fallback);
 }
 function loginHref(extraParams) {
@@ -2949,7 +3057,7 @@ async function requireLogin(need = null) {
     (need === "head" && profile && profile.is_head && !stillTimedOut(profile)) ||
     ((need === "admin" || need === true) && profile && profile.is_admin && !stillTimedOut(profile)) ||
     (need === "staff" && isStaff(profile));
-  if (!ok) { location.href = pageHref("home"); return null; }
+  if (!ok) { location.href = homeHref(); return null; }
   return { session, profile };
 }
 
@@ -2980,37 +3088,16 @@ async function renderNav() {
 
     _navProfileForLinks = profile;
     const name = profile ? esc(userName(profile)) : "Account";
-    const dashHref = pageHref("dashboard");
-    let myShopsHref = dashHref;
-    let myShopsLabelHtml = esc("My shops");
     drawer += navDrawerUserCard(profile, name, true, profilePath(profile, session.user.id));
     const unread = await unreadP;
     navUnreadForHint = unread;
-    rightExtra += navDeliveryIconsHtml("m") + navBellHtml(unread);
-    drawer += navDrawerLink(myShopsHref, "My shops", "store", "", myShopsLabelHtml);
-    drawer += navDrawerLink(pageHref("favourites"), "Favourites", "star");
+    rightExtra += navBellHtml(unread);
     drawer += navDrawerLink(pageHref("settings"), "Settings", "settings");
-    if (canUseDeliveries(profile)) {
-      drawer += navDrawerLink(pageHref("wallet"), "Wallet", "wallet");
-    }
+    drawer += navDrawerLink(pageHref("wallet"), "Wallet", "wallet");
+    drawer += navDrawerLink(civshopsHref("home/"), "CivShops", "store");
     if (needsVerification(profile)) {
       drawer += navDrawerLink(pageHref("verify"), "Verify account", "link", "nav-drawer-primary");
     }
-    if (isStaff(profile) || (profile && (profile.is_admin || profile.is_head))) {
-      drawer += navDrawerSep();
-      drawer += navDrawerSection("Staff");
-      if (isStaff(profile)) drawer += navDrawerLink(pageHref("moderation"), "Moderation", "shield");
-      if (profile && (profile.is_admin || profile.is_head)) {
-        drawer += navDrawerLink(pageHref("admin"), "Admin", "columns");
-        drawer += navDrawerLink(pageHref("ads"), "Directory ads", "bookmark");
-      }
-      if (profile && profile.is_head) {
-        drawer += navDrawerLink(pageHref("logs"), "Logs", "shield");
-      }
-    }
-    drawer += navDrawerSep();
-    drawer += navDrawerSection("Help");
-    drawer += navDrawerLink(pageHref("guides"), "Guides", "book");
     drawer += navDrawerSep();
     if (!isImpersonating() && (canSwitchAccounts(session) || (profile && profile.is_head))) {
       drawer += navDrawerBtn("Switch account", "userPlus", "", "switch-account");
@@ -3024,8 +3111,7 @@ async function renderNav() {
     drawer += navDrawerLink(pageHref("login"), "Log in", "logIn");
     drawer += navDrawerLink(pageHref("signup"), "Sign up", "userPlus", "nav-drawer-primary");
     drawer += navDrawerSep();
-    drawer += navDrawerSection("Help");
-    drawer += navDrawerLink(pageHref("guides"), "Guides", "book");
+    drawer += navDrawerLink(civshopsHref("home/"), "CivShops", "store");
   }
 
   if (USE_MOCK) {
@@ -3067,7 +3153,7 @@ async function renderNav() {
       } else {
         await sb.auth.signOut();
       }
-      location.href = pageHref("home");
+      location.href = homeHref();
     };
   }
   // Don't nag the impersonated user to change "their" password.

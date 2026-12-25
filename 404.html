@@ -16,6 +16,7 @@
   document.write('<script src="' + base + '/gate.js?v=3"><\/script>');
   var params = new URLSearchParams(location.search);
   var hash = location.hash || "";
+  var civ = "https://civshops.pengworld.net";
 
   var prof = path.match(/^\/profile\/([^/]+)\/?$/);
   if (prof) {
@@ -29,20 +30,16 @@
     return;
   }
 
-  var shop = path.match(/^\/shops\/([^/]+)\/?$/);
-  if (shop) {
-    var shopSlug = decodeURIComponent(shop[1]);
-    if (/^\d+$/.test(shopSlug)) {
-      if (!params.get("id")) params.set("id", shopSlug);
-    } else if (!params.get("slug") && !params.get("id")) {
-      params.set("slug", shopSlug);
-    }
-    location.replace(base + "/shops/?" + params.toString() + hash);
+  var civPath = path.match(/^\/(home|market|shops|mod|guides|dashboard|basket|deliveries|favourites|import|admin|moderation|ads|logs|unknown)(\/.*)?$/);
+  if (civPath) {
+    var dest = civ + path;
+    if (params.toString()) dest += "?" + params.toString();
+    location.replace(dest + hash);
     return;
   }
 
   var legacy = path.match(/^\/([a-z]+)\.html$/);
-  var known = { home: 1, market: 1, dashboard: 1, profile: 1, shops: 1, settings: 1, login: 1, signup: 1, verify: 1, favourites: 1, import: 1, notifications: 1, deliveries: 1, basket: 1, wallet: 1, admin: 1, moderation: 1 };
+  var known = { profile: 1, settings: 1, login: 1, signup: 1, verify: 1, notifications: 1, wallet: 1, forgot: 1 };
   if (legacy && known[legacy[1]]) { location.replace(base + "/" + legacy[1] + "/" + params.toString().replace(/^(.)/, "?$1") + hash); return; }
   document.addEventListener("DOMContentLoaded", function () { document.getElementById("nf").hidden = false; });
 })();
