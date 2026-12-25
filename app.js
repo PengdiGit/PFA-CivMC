@@ -496,8 +496,8 @@ function brandHtml() {
   return `<a class="brand" href="${homeHref()}"><span class="brand-mark" aria-hidden="true"></span><span class="brand-text">PFA</span></a>`;
 }
 function pfaBannerHtml() {
-  const src = (typeof siteBase === "function" ? siteBase() : "") + "/pfa-banner.png";
-  return `<a class="nav-pfa-banner" href="${homeHref()}" title="PFA"><img src="${src}" alt="PFA" width="200" height="400"></a>`;
+  const src = (typeof siteBase === "function" ? siteBase() : "") + "/pfa-emblem.png";
+  return `<a class="nav-pfa-banner" href="${homeHref()}" title="PFA"><img src="${src}" alt="PFA" width="200" height="237"></a>`;
 }
 /** Icon-only nav links for Deliveries + Basket. `where` = "d" (desktop, in nav-left) or "m" (phone, top button row). */
 function navDeliveryIconsHtml(where) {
