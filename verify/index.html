@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<script>
+(function(){var p=location.pathname||"/";var b=(p==="/PFA-CivMC"||p.indexOf("/PFA-CivMC/")===0)?"/PFA-CivMC":"";document.write('<script src="'+b+'/gate.js"><\/script>');})();
+</script>
+
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Connect your Discord and Minecraft accounts to CivShops.">
+<title>Verify account - PFA</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://isxjyehkrpyyupltbbna.supabase.co" crossorigin>
+<link rel="stylesheet" href="../style.css?v=63">
+</head>
+<body class="verify-page auth-page">
+<nav id="nav"></nav><script>try{var h=JSON.parse(localStorage.getItem("civshops_nav_hint")||"null");if(h&&h.uid)document.getElementById("nav").className="nav-logged"}catch(e){}</script>
+<main>
+  <div class="auth-wrap verify-wrap">
+    <span class="page-eyebrow">Account</span>
+    <h1>Connect your accounts</h1>
+    <p class="sub" id="verify-intro">Connect Discord and Minecraft to unlock shops, comments, reviews, and uploads. Until then you can browse, favourite, and report.</p>
+    <div class="msg" id="verify-status" hidden></div>
+
+    <ol class="verify-steps" id="verify-steps">
+      <li class="verify-step" id="step-discord">
+        <div class="verify-step-body">
+          <h2>Connect Discord</h2>
+          <p class="meta" id="discord-meta">Sign in with Discord so we know that account is yours.</p>
+          <button type="button" class="primary" id="btn-discord">Connect Discord</button>
+        </div>
+        <div class="verify-step-arrow" aria-hidden="true">&darr;</div>
+      </li>
+      <li class="verify-step" id="step-minecraft">
+        <div class="verify-step-body">
+          <h2>Connect Minecraft</h2>
+          <p class="meta" id="mc-meta">Type your Minecraft Java username. The name is only reserved after a head admin verifies the account.</p>
+          <div id="mc-soft" style="margin-top:12px">
+            <label for="mc-name">Java username</label>
+            <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">
+              <input id="mc-name" type="text" maxlength="16" placeholder="YourExactMCName" autocomplete="off" style="min-width:12rem">
+              <button type="button" class="primary" id="btn-mc-confirm">Save username</button>
+            </div>
+          </div>
+        </div>
+        <div class="verify-step-arrow" aria-hidden="true">&darr;</div>
+      </li>
+      <li class="verify-step" id="step-done">
+        <div class="verify-step-body">
+          <h2>You're unlocked</h2>
+          <p class="meta" id="done-meta">Once both are connected you can use the site fully. A head admin may later add the public verified badge (visual only).</p>
+        </div>
+      </li>
+    </ol>
+
+    <p class="meta" id="verify-foot" style="margin-top:18px">Already done? <a href="../home/">Back to Find</a>. Not signed in? <a id="verify-login" href="../login/">Log in</a>.</p>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<script src="../app.js?v=96"></script>
+<script>
+(function () {
+  const login = document.getElementById("verify-login");
+  if (login) login.href = loginHref();
+})();
+
+function paintLinked(profile) {
+  const status = document.getElementById("verify-status");
+  const intro = document.getElementById("verify-intro");
+  const foot = document.getElementById("verify-foot");
+  const dcMeta = document.getElementById("discord-meta");
+  const mcMeta = document.getElementById("mc-meta");
+  const btnDc = document.getElementById("btn-discord");
+  const stepDone = document.getElementById("step-done");
+
+  const dcOk = !!(profile && profile.discord_id);
+  const mcOk = !!(profile && profile.mc_uuid);
+  const linked = isLinked(profile);
+
+  if (dcOk) {
+    dcMeta.textContent = "Connected as @" + (profile.discord_username || profile.discord_id) + ".";
+    btnDc.disabled = false;
+    btnDc.textContent = "Update Discord";
+    btnDc.classList.add("primary");
+  }
+  if (mcOk && profile.verified_at) {
+    mcMeta.textContent = "Connected as " + (profile.mc_username || "Minecraft") + ".";
+    document.getElementById("mc-soft").hidden = true;
+  } else {
+    document.getElementById("mc-soft").hidden = false;
+    if (mcOk) {
+      mcMeta.textContent = "Saved as " + (profile.mc_username || "Minecraft") + ". A head admin still needs to verify the account before this name is reserved.";
+      document.getElementById("mc-name").value = profile.mc_username || "";
+    }
+  }
+
+  if (profile && profile.verified_at && linked) {
+    intro.hidden = true;
+    document.getElementById("verify-steps").hidden = true;
+    status.hidden = false;
+    status.className = "msg ok";
+    status.innerHTML = `<b>You're verified.</b> Public badge is on. <a href="../home/">Go to Find</a> · <a href="../dashboard/">My shops</a>`;
+    foot.innerHTML = `<a href="../home/">Back to Find</a>`;
+    return;
+  }
+
+  if (linked) {
+    status.hidden = false;
+    status.className = "msg ok";
+    status.innerHTML = `<b>Accounts connected.</b> You can use shops, comments, and reviews. A head admin may add the public verified badge later.`;
+    if (stepDone) stepDone.classList.add("verify-step-done");
+  }
+}
+
+async function startLink(provider, btn) {
+  const status = document.getElementById("verify-status");
+  status.hidden = false;
+  setMsg(status, "Opening Discord…");
+  btn.disabled = true;
+  const r = await startOAuthLink(provider);
+  if (!r.ok) {
+    setMsg(status, r.message, "err");
+    btn.disabled = false;
+    return;
+  }
+  location.href = r.data.url;
+}
+
+(async function () {
+  const status = document.getElementById("verify-status");
+  const q = new URLSearchParams(location.search);
+  const oauthErr = q.get("error_description") || q.get("error");
+  const code = q.get("code");
+  const state = q.get("state");
+
+  const session = await getSession();
+  if (!session) {
+    status.hidden = false;
+    status.className = "msg";
+    status.innerHTML = `You're not logged in. <a href="${esc(loginHref())}">Log in</a> first, then connect Discord and Minecraft.`;
+    document.getElementById("btn-discord").disabled = true;
+    document.getElementById("btn-mc-confirm").disabled = true;
+    document.getElementById("mc-name").disabled = true;
+    return;
+  }
+
+  let profile = await getProfile(session.user.id);
+  if (!profile) {
+    status.hidden = false;
+    setMsg(status, "Couldn't load your profile.", "err");
+    return;
+  }
+
+  if (oauthErr) {
+    status.hidden = false;
+    setMsg(status, oauthErr, "err");
+    history.replaceState({}, "", pageHref("verify"));
+  } else if (code && state) {
+    status.hidden = false;
+    setMsg(status, "Finishing connection…");
+    const r = await finishOAuthLink(code, state);
+    history.replaceState({}, "", pageHref("verify"));
+    if (!r.ok) {
+      setMsg(status, r.message, "err");
+    } else {
+      setMsg(status, "Discord connected as " + (r.data.discord_username || "you") + ".", "ok");
+      profile = await getProfile(session.user.id) || profile;
+      renderNav().catch(() => {});
+    }
+  }
+
+  paintLinked(profile);
+
+  document.getElementById("btn-discord").onclick = function () {
+    if (profile.discord_id) return;
+    startLink("discord", this);
+  };
+  document.getElementById("btn-mc-confirm").onclick = async function () {
+    const name = document.getElementById("mc-name").value.trim();
+    status.hidden = false;
+    setMsg(status, "Looking up " + name + "…");
+    this.disabled = true;
+    const r = await callFn("link-oauth", { action: "confirm_mc_name", mc_username: name });
+    this.disabled = false;
+    if (!r.ok) { setMsg(status, r.message, "err"); return; }
+    setMsg(status, "Minecraft linked as " + (r.data.mc_username || name) + ".", "ok");
+    profile = await getProfile(session.user.id) || profile;
+    paintLinked(profile);
+    renderNav().catch(() => {});
+  };
+})();
+</script>
+</body>
+</html>

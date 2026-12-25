@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found - PFA</title>
+<meta name="robots" content="noindex">
+<script>
+(function () {
+  var path = location.pathname || "/";
+  var base = "";
+  if (path === "/PFA-CivMC" || path.indexOf("/PFA-CivMC/") === 0) {
+    base = "/PFA-CivMC";
+    path = path.slice(base.length) || "/";
+  }
+  document.write('<script src="' + base + '/gate.js"><\/script>');
+  var params = new URLSearchParams(location.search);
+  var hash = location.hash || "";
+
+  var prof = path.match(/^\/profile\/([^/]+)\/?$/);
+  if (prof) {
+    var slug = decodeURIComponent(prof[1]);
+    if (/^[0-9a-f-]{36}$/i.test(slug)) {
+      if (!params.get("id")) params.set("id", slug);
+    } else if (!params.get("name") && !params.get("id")) {
+      params.set("name", slug);
+    }
+    location.replace(base + "/profile/?" + params.toString() + hash);
+    return;
+  }
+
+  var shop = path.match(/^\/shops\/([^/]+)\/?$/);
+  if (shop) {
+    var shopSlug = decodeURIComponent(shop[1]);
+    if (/^\d+$/.test(shopSlug)) {
+      if (!params.get("id")) params.set("id", shopSlug);
+    } else if (!params.get("slug") && !params.get("id")) {
+      params.set("slug", shopSlug);
+    }
+    location.replace(base + "/shops/?" + params.toString() + hash);
+    return;
+  }
+
+  var legacy = path.match(/^\/([a-z]+)\.html$/);
+  var known = { home: 1, market: 1, dashboard: 1, profile: 1, shops: 1, settings: 1, login: 1, signup: 1, verify: 1, favourites: 1, import: 1, notifications: 1, deliveries: 1, basket: 1, wallet: 1, admin: 1, moderation: 1 };
+  if (legacy && known[legacy[1]]) { location.replace(base + "/" + legacy[1] + "/" + params.toString().replace(/^(.)/, "?$1") + hash); return; }
+  document.addEventListener("DOMContentLoaded", function () { document.getElementById("nf").hidden = false; });
+})();
+</script>
+</head>
+<body style="font-family:system-ui,sans-serif;background:#100c0c;color:#f4e8d8;padding:24px">
+<div id="nf" hidden><h1 style="margin:0 0 8px">Page not found</h1><p>That page does not exist or has moved.</p></div>
+<p><a id="fallback" href="/" style="color:#e0a126">Back to PFA</a></p>
+<script>
+document.getElementById("fallback").href = (location.pathname.indexOf("/PFA-CivMC") === 0 ? "/PFA-CivMC" : "") + "/";
+</script>
+</body>
+</html>

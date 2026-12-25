@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<script>
+(function(){var p=location.pathname||"/";var b=(p==="/PFA-CivMC"||p.indexOf("/PFA-CivMC/")===0)?"/PFA-CivMC":"";document.write('<script src="'+b+'/gate.js"><\/script>');})();
+</script>
+
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market - PFA</title>
+<meta name="description" content="Live diamond market rates across CivShops.">
+<meta name="theme-color" content="#d1262f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PFA">
+<meta property="og:title" content="Market - CivShops">
+<meta property="og:description" content="Live diamond market rates across CivShops.">
+<meta property="og:url" content="https://pfa.pengworld.net/market/">
+<meta property="og:image" content="https://pfa.pengworld.net/Minecraft_Items/diamond.png">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://isxjyehkrpyyupltbbna.supabase.co" crossorigin>
+<link rel="stylesheet" href="../style.css?v=73">
+</head>
+<body class="market-page">
+<nav id="nav"></nav><script>try{var h=JSON.parse(localStorage.getItem("civshops_nav_hint")||"null");if(h&&h.uid)document.getElementById("nav").className="nav-logged"}catch(e){}</script>
+<main>
+  <header class="page-hero">
+    <span class="page-eyebrow">Prices</span>
+    <h1>Market</h1>
+    <p class="sub meta market-scope-note" id="market-scope-note"></p>
+  </header>
+
+  <div class="stickybar market-sticky">
+    <div class="row market-scope-row">
+      <span class="meta market-scope-label">Market for</span>
+      <select id="m-nation" title="Which nation's shops set these rates">
+        <option value="">All nations</option>
+      </select>
+      <select id="m-city" title="Which city's shops set these rates">
+        <option value="">All cities</option>
+      </select>
+    </div>
+    <div class="row market-toolbar-row">
+      <input type="search" id="filter" aria-label="Filter items" placeholder="Filter items (bread, blaze rod...)">
+      <button type="button" class="find-filter-btn" id="market-filter-open" aria-haspopup="dialog" aria-controls="market-filter-overlay" title="Market filters">
+        <svg class="find-filter-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        <span>Filters</span>
+        <span class="find-filter-badge" id="market-filter-badge" hidden>0</span>
+      </button>
+      <span class="market-unit"><label class="meta" for="unit">Show</label>
+      <select id="unit" aria-label="Price unit"><option value="1">diamonds per item</option><option value="64">diamonds per stack (64)</option></select></span>
+    </div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="intel-grid" id="intel" hidden></div>
+
+  <div class="card" id="detail" hidden>
+    <div class="top">
+      <div class="cardrow"><span id="d-icon"></span><h2 id="d-name" style="margin:0"></h2></div>
+      <div class="inline-actions">
+        <a class="small tag" id="d-sell" href="#">Shops selling &rarr;</a>
+        <a class="small tag" id="d-buy" href="#">Shops buying &rarr;</a>
+        <button type="button" id="d-share" class="small" data-ico="share" title="Copy market link" aria-label="Share item"></button>
+        <button type="button" id="d-close" data-ico="x" title="Close" aria-label="Close"></button>
+      </div>
+    </div>
+    <div class="citychips market-enchant-modes" id="d-enchant-modes" hidden></div>
+    <div class="stats" id="d-stats"></div>
+    <div class="market-chart-controls" id="ranges">
+      <div class="market-chart-group">
+        <span class="meta">History</span>
+        <div class="market-seg" role="group" aria-label="History range">
+          <button type="button" data-range="14">2 weeks</button>
+          <button type="button" data-range="30">30 days</button>
+          <button type="button" data-range="90">90 days</button>
+          <button type="button" data-range="0">All</button>
+        </div>
+      </div>
+      <div class="market-chart-group">
+        <span class="meta">Price</span>
+        <div class="market-seg market-seg-side" role="group" aria-label="Price side">
+          <button type="button" class="side-sell" data-side="sell">Selling for</button>
+          <button type="button" class="side-buy" data-side="buy">Buying at</button>
+          <button type="button" class="side-both" data-side="both">Both</button>
+        </div>
+      </div>
+      <button type="button" class="market-compare-toggle" id="d-compare-listings" aria-pressed="false">Compare listings</button>
+    </div>
+    <div class="chartwrap" id="chart"></div>
+    <div class="chartwrap" id="chart-buy" hidden></div>
+    <div class="legend" id="legend"></div>
+    <p class="meta" id="d-note" style="margin-bottom:0"></p>
+  </div>
+
+  <h2>All items</h2>
+  <div class="mrow head mrow-market" id="market-head">
+    <button type="button" class="market-sort" data-sort="item">Item</button>
+    <span>Trend</span>
+    <button type="button" class="market-sort" data-sort="sell" id="h-sell">Sell (unenchanted)</button>
+    <button type="button" class="market-sort" data-sort="buy" id="h-buy">Buy (unenchanted)</button>
+    <button type="button" class="market-sort" data-sort="spread" id="h-spread">Spread</button>
+    <button type="button" class="market-sort" data-sort="shops">Shops</button>
+  </div>
+  <div id="list"></div>
+</main>
+
+<div class="find-overlay" id="market-filter-overlay" hidden>
+  <div class="find-overlay-backdrop" data-close-market-filters tabindex="-1"></div>
+  <div class="find-overlay-panel" role="dialog" aria-modal="true" aria-labelledby="market-filter-title">
+    <div class="find-overlay-head">
+      <h2 id="market-filter-title">Market filters</h2>
+      <button type="button" data-ico="x" data-close-market-filters title="Close filters" aria-label="Close filters"></button>
+    </div>
+    <div class="filterbar">
+      <div class="filter-group">
+        <span class="meta">Data sources</span>
+        <div class="find-filter-toggles">
+          <label class="find-filter-check"><input type="checkbox" id="m-exclude-unknown"> Exclude unknown listings</label>
+        </div>
+        <p class="meta" style="margin:8px 0 0">Unknown listings are included by default and may skew the rate. They apply server-wide, not to a nation or city. Today's graph point follows this filter. Earlier saved days stay as they were recorded.</p>
+      </div>
+    </div>
+    <div class="find-overlay-actions">
+      <button type="button" class="primary" id="market-save-filter-defaults">Save as default</button>
+      <button type="button" class="small" data-close-market-filters>Done</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<script src="../app.js?v=96"></script>
+<script>
+const msg = document.getElementById("msg");
+const unitSel = document.getElementById("unit");
+const filterEl = document.getElementById("filter");
+const nationEl = document.getElementById("m-nation");
+const cityEl = document.getElementById("m-city");
+const SELL = "#d1262f", BUY = "#d9a441";
+const DAYMS = 86400000;
+let byItem = {};          // item -> { sell: row|null, buy: row|null }
+let sparkByItem = {};     // item -> [median...] oldest\u2192newest (sell side)
+let selected = null;
+let itemHistory = { sell: [], buy: [] };
+let rangeDays = 30;
+let compareListings = false;
+let chartSide = "sell";
+let marketSort = { key: "shops", dir: "desc" };
+let marketTablesP = null;
+let marketUnknownP = null;
+let historyDayCount = 0;
+let allShops = [];
+let allListings = [];
+let allUnknown = [];
+let allProfiles = [];
+let includeUnknownMarket = true;
+const marketFilterOverlay = document.getElementById("market-filter-overlay");
+const marketFilterBadge = document.getElementById("market-filter-badge");
+const mExcludeUnknown = document.getElementById("m-exclude-unknown");
+let enchantModeId = "plain"; // URL ?enchant=… for enchantable items
+let enchantModes = [];       // modes for selected item
+
+const k = () => Number(unitSel.value);
+const unitWord = () => k() === 64 ? "stack" : "item";
+function fmtD(v) {
+  if (v == null || isNaN(v)) return "-";
+  if (v >= 100) return v.toFixed(0);
+  if (v >= 10) return v.toFixed(1);
+  if (v >= 1) return v.toFixed(2);
+  if (v === 0) return "0";
+  // Keep tiny diamond rates readable (avoid 8.5e-3 style on chart axes)
+  const s = Number(v).toPrecision(2);
+  if (!/[eE]/.test(s)) return String(+s);
+  const digits = Math.min(8, Math.max(2, Math.ceil(-Math.log10(Math.abs(v))) + 1));
+  return Number(v).toFixed(digits).replace(/\.?0+$/, "") || "0";
+}
+const priceCell = (m) => m
+  ? `<b>${fmtD(m.median * k())}</b> d<small>${fmtD(m.low * k())} - ${fmtD(m.high * k())} \u00b7 ${m.n} shop${m.n === 1 ? "" : "s"}</small>`
+  : '<span class="meta">-</span>';
+function spreadCell(e) {
+  const sp = marketSpread(e.sell, e.buy);
+  if (sp == null) return '<span class="meta">-</span>';
+  const v = sp * k();
+  const cls = v > 0 ? "spread-pos" : v < 0 ? "spread-neg" : "";
+  return `<span class="${cls}" title="Sell median - buy median">${v >= 0 ? "+" : ""}${fmtD(v)} d</span>`;
+}
+
+function applyMarketRows(rows) {
+  byItem = {};
+  (rows || []).forEach(m => { (byItem[m.item] = byItem[m.item] || { sell: null, buy: null })[m.side] = m; });
+}
+
+function fillPlaceOptions() {
+  const nations = [...new Set(allShops.map(s => (s.nation || "").trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  const curNation = nationEl.value;
+  nationEl.innerHTML = '<option value="">All nations</option>' +
+    nations.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  if (curNation && nations.some(n => n === curNation)) nationEl.value = curNation;
+
+  const scoped = nationEl.value.trim()
+    ? allShops.filter(s => placeEquals(s.nation, nationEl.value))
+    : allShops;
+  const cities = [...new Set(scoped.map(s => (s.city || "").trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  const curCity = cityEl.value;
+  cityEl.innerHTML = '<option value="">All cities</option>' +
+    cities.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  if (curCity && cities.some(c => c === curCity)) cityEl.value = curCity;
+  else if (curCity && nationEl.value) cityEl.value = "";
+}
+
+function marketPlaceFilter() {
+  return { nation: nationEl.value.trim(), city: cityEl.value.trim() };
+}
+
+function paintMarketScopeNote() {
+  const note = document.getElementById("market-scope-note");
+  if (!note) return;
+  const { nation, city } = marketPlaceFilter();
+  const bits = [];
+  if (city) bits.push(city);
+  if (nation && (!city || !placeEquals(nation, city))) bits.push(nation);
+  if (!bits.length) {
+    note.textContent = "Unenchanted rates from all public shops server-wide"
+      + (includeUnknownMarket ? ", including unknown listings." : ", shop listings only.")
+      + " Pick a nation or city to see local market prices.";
+    return;
+  }
+  note.textContent = "Unenchanted rates from shops in " + bits.join(" \u00b7 ") + ". Item filter below only hides rows in this table."
+    + (includeUnknownMarket ? " Unknown listings are hidden while a place filter is active." : "");
+}
+
+function marketScopeQuery() {
+  const p = new URLSearchParams();
+  const { nation, city } = marketPlaceFilter();
+  if (nation) p.set("nation", nation);
+  if (city) p.set("city", city);
+  const s = p.toString();
+  return s ? ("&" + s) : "";
+}
+
+function syncMarketScopeUrl() {
+  const u = new URL(location.href);
+  const { nation, city } = marketPlaceFilter();
+  if (nation) u.searchParams.set("nation", nation);
+  else u.searchParams.delete("nation");
+  if (city) u.searchParams.set("city", city);
+  else u.searchParams.delete("city");
+  if (selected && enchantModes.length && enchantModeId) {
+    u.searchParams.set("enchant", enchantModeId);
+  } else if (!selected) u.searchParams.delete("enchant");
+  if (selected) u.searchParams.set("item", selected);
+  window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+}
+
+function currentEnchantMode() {
+  return enchantModes.find(m => m.id === enchantModeId) || enchantModes[0] || null;
+}
+
+/** First known mode from ?enchant=. Older multi-select links used commas. */
+function parseEnchantModeParam(raw) {
+  const ids = String(raw || "").split(",").map(s => s.trim()).filter(Boolean);
+  return ids.find(id => enchantModes.some(m => m.id === id)) || "plain";
+}
+
+/** Listings for the selected item that match the active enchant mode (and are live). */
+function itemListingsForMode(item) {
+  const mode = currentEnchantMode();
+  const { nation, city } = marketPlaceFilter();
+  const shopOk = {};
+  (allShops || []).forEach(s => {
+    const p = (allProfiles || []).find(x => String(x.id) === String(s.owner_id));
+    if (!s || !shopListedPublicly(s, p)) return;
+    if (!placeFilterMatch(s, city, nation)) return;
+    shopOk[String(s.id)] = true;
+  });
+  return (allListings || []).filter(l => {
+    if (!(l.in_stock && !l.timed_out && shopOk[String(l.shop_id)])) return false;
+    if (isBundleItem(l.sell_item) || isBundleItem(l.want_item)) return false;
+    if (l.sell_item !== item && l.want_item !== item) return false;
+    if (enchantModes.length && mode && !listingMatchesEnchantMode(l, mode)) return false;
+    return true;
+  });
+}
+
+/** Unknown listings for one item. Place filters hide them, same as the market table. */
+function unknownListingsForItemMode(item) {
+  if (!includeUnknownMarket) return [];
+  const { nation, city } = marketPlaceFilter();
+  if (nation || city) return [];
+  const mode = enchantModes.length ? currentEnchantMode() : null;
+  return (allUnknown || []).map(mapUnknownListingForMarket).filter(l => {
+    if (!l || l.in_stock === false) return false;
+    if (isBundleItem(l.sell_item) || isBundleItem(l.want_item)) return false;
+    if (l.sell_item !== item && l.want_item !== item) return false;
+    if (enchantModes.length) {
+      if (mode && !listingMatchesEnchantMode(l, mode)) return false;
+    } else if (String(l.enchants || "").trim()) {
+      return false;
+    }
+    return true;
+  });
+}
+
+/** Recompute sell/buy rates for one item under the active enchant mode. */
+function itemRatesForMode(item) {
+  const filtered = itemListingsForMode(item);
+  // Unknowns must use the same item and enchant filter. Passing every unknown
+  // mixes Efficiency III picks into Max + Fortune rates.
+  const rows = computeMarketNow(filtered, allShops, allProfiles, marketPlaceFilter(), {
+    unenchantedOnly: false,
+    unknownListings: unknownListingsForItemMode(item)
+  });
+  const out = { sell: null, buy: null };
+  (rows || []).forEach(m => { if (m.item === item) out[m.side] = m; });
+  return out;
+}
+
+function paintEnchantModes() {
+  const box = document.getElementById("d-enchant-modes");
+  if (!box) return;
+  if (!selected || !enchantModes.length) {
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+  box.hidden = false;
+  box.innerHTML = '<span class="meta">Enchants</span>' + enchantModes.map(m =>
+    `<button type="button" data-enchant-mode="${esc(m.id)}" class="${m.id === enchantModeId ? "on" : ""}">${esc(m.label)}</button>`
+  ).join("");
+}
+
+function enchantFindQuery() {
+  // Find uses the full max set, and enchant_mode so Efficiency III stays off the max chips.
+  // Unenchanted opens Find with unenchanted_only so enchanted listings stay hidden.
+  const id = enchantModeId;
+  if (!id || id === "plain") return { enchant: "", hasEnchants: false, unenchantedOnly: true, enchantMode: "" };
+  const mode = typeof currentEnchantMode === "function" ? currentEnchantMode() : null;
+  const needles = typeof enchantModeFindNeedles === "function" ? enchantModeFindNeedles(mode) : [];
+  return { enchant: needles.join(", "), hasEnchants: true, unenchantedOnly: false, enchantMode: id };
+}
+
+function findHref(mode, item) {
+  const q = new URLSearchParams();
+  q.set("mode", mode);
+  q.set("q", item);
+  const { nation, city } = marketPlaceFilter();
+  if (nation) q.set("nation", nation);
+  if (city) q.set("city", city);
+  if (enchantModes.length) {
+    const ef = enchantFindQuery();
+    if (ef.enchant) q.set("enchant", ef.enchant);
+    if (ef.enchantMode) q.set("enchant_mode", ef.enchantMode);
+    if (ef.hasEnchants) q.set("has_enchants", "1");
+    if (ef.unenchantedOnly) q.set("unenchanted_only", "1");
+  }
+  return "../home/?" + q.toString();
+}
+
+let _marketMoverP = null;
+function warmMarketMovers() {
+  if (!_marketMoverP) _marketMoverP = loadMarketMoverHistory();
+  return _marketMoverP;
+}
+
+async function loadSparks() {
+  sparkByItem = {};
+  const since = marketUtcDay(30);
+  const { data } = await fetchMarketHistoryRows("day, item, side, median", q =>
+    q.eq("side", "sell").gte("day", since).order("day", { ascending: true }).order("item", { ascending: true })
+  );
+  const days = new Set();
+  (data || []).forEach(h => {
+    days.add(h.day);
+    (sparkByItem[h.item] = sparkByItem[h.item] || []).push(Number(h.median));
+  });
+  historyDayCount = days.size;
+}
+
+function ensureMarketTables() {
+  if (!marketTablesP) {
+    marketTablesP = Promise.all([
+      sb.from("shops").select("id, name, nation, city, timed_out, archived, is_open, owner_id"),
+      sb.from("listings").select("*"),
+      sb.from("profiles").select("id, timed_out")
+    ]).then(([shops, listings, profiles]) => {
+      allShops = shops.data || [];
+      allListings = listings.data || [];
+      allProfiles = profiles.data || [];
+    });
+  }
+  return marketTablesP;
+}
+
+function ensureUnknownListings() {
+  if (!includeUnknownMarket) {
+    allUnknown = [];
+    return Promise.resolve();
+  }
+  if (!marketUnknownP) marketUnknownP = loadUnknownListings();
+  return marketUnknownP;
+}
+
+function marketComputeOpts() {
+  const { nation, city } = marketPlaceFilter();
+  const scoped = !!(nation || city);
+  const unk = includeUnknownMarket && !scoped
+    ? (allUnknown || []).map(mapUnknownListingForMarket).filter(Boolean)
+    : [];
+  return { unknownListings: unk };
+}
+
+async function paintServerMarket() {
+  const { data, error } = await sb.rpc("market_now", { include_unknown: includeUnknownMarket });
+  if (error) throw error;
+  applyMarketRows(data || []);
+  paintMarketScopeNote();
+  renderList();
+}
+
+async function recompute() {
+  const { nation, city } = marketPlaceFilter();
+  if (nation || city) {
+    await ensureMarketTables();
+    applyMarketRows(computeMarketNow(allListings, allShops, allProfiles, marketPlaceFilter(), { unknownListings: [] }));
+  } else {
+    await paintServerMarket();
+  }
+  paintMarketScopeNote();
+  renderList();
+  await renderIntel();
+}
+
+function updateMarketFilterChrome() {
+  if (mExcludeUnknown) mExcludeUnknown.checked = !includeUnknownMarket;
+  const n = includeUnknownMarket ? 0 : 1;
+  if (marketFilterBadge) {
+    marketFilterBadge.hidden = !n;
+    marketFilterBadge.textContent = String(n);
+  }
+  const btn = document.getElementById("market-filter-open");
+  if (btn) btn.classList.toggle("has-filters", n > 0);
+}
+
+function openMarketFilters() {
+  if (!marketFilterOverlay) return;
+  updateMarketFilterChrome();
+  marketFilterOverlay.hidden = false;
+  document.body.classList.add("ui-modal-open");
+}
+function closeMarketFilters() {
+  if (!marketFilterOverlay) return;
+  marketFilterOverlay.hidden = true;
+  document.body.classList.remove("ui-modal-open");
+}
+
+async function loadUnknownListings() {
+  if (!includeUnknownMarket) { allUnknown = []; return; }
+  try {
+    const { data, error } = await fetchUnknownListingPages(
+      "id, want_item, want_amount, want_unit, sell_item, sell_amount, sell_unit, stock, in_stock, enchants, notes, x, y, z, updated_at"
+    );
+    if (error) console.warn("unknown_listings market", error);
+    allUnknown = data || [];
+  } catch (e) {
+    console.warn("unknown_listings market", e);
+    allUnknown = [];
+  }
+}
+
+async function load() {
+  const prefs = loadMarketFilterPrefs();
+  includeUnknownMarket = !prefs.excludeUnknown;
+  updateMarketFilterChrome();
+  setMsg(msg, "Loading prices.");
+  const sparksP = loadSparks();
+  warmMarketMovers();
+  const shopsP = ensureMarketTables();
+  const ps = new URLSearchParams(location.search);
+  const urlNation = ps.get("nation") || "";
+  const urlCity = ps.get("city") || "";
+  try {
+    if (urlNation || urlCity) {
+      await shopsP;
+      if (urlNation && allShops.some(s => placeEquals(s.nation, urlNation))) nationEl.value = urlNation;
+      fillPlaceOptions();
+      if (urlCity && allShops.some(s => placeFilterMatch(s, urlCity, nationEl.value))) cityEl.value = urlCity;
+      await recompute();
+    } else {
+      await paintServerMarket();
+      setMsg(msg, "");
+      shopsP.then(() => {
+        if (urlNation && allShops.some(s => placeEquals(s.nation, urlNation))) nationEl.value = urlNation;
+        fillPlaceOptions();
+        if (urlCity && allShops.some(s => placeFilterMatch(s, urlCity, nationEl.value))) cityEl.value = urlCity;
+      }).catch(() => {});
+    }
+  } catch (e) {
+    setMsg(msg, (e && e.message) || "Couldn't load prices.", "err");
+  }
+  // Daily snapshot is housekeeping; never make the page wait for it.
+  sb.rpc("take_market_snapshot").then(() => {}, () => {});
+  await sparksP;
+  renderList();
+  await renderIntel();
+  const want = ps.get("item");
+  if (want && byItem[want]) await openItem(want, { enchant: ps.get("enchant") || undefined });
+  if (!Object.keys(byItem).length) setMsg(msg, "No prices yet. Prices appear once shops list items for diamonds.");
+  else if (msg.textContent === "Loading prices.") setMsg(msg, "");
+}
+
+let moversExpanded = false;
+let moverRows = [];
+let moverBaseline = false;
+let moverLabel = "Movers (~7 days)";
+
+function moverLine(m) {
+  return `<div class="rowline"><a href="#" data-open="${esc(m.i)}">${esc(m.i)}</a>
+    <span class="delta ${m.pct >= 0 ? "up" : "down"}">${m.pct >= 0 ? "+" : ""}${m.pct.toFixed(0)}%</span></div>`;
+}
+
+function paintMovers() {
+  const box = document.getElementById("intel");
+  if (!box) return;
+  const shown = moversExpanded ? moverRows : moverRows.slice(0, 3);
+  const empty = moverBaseline ? "No big moves in this stretch." : "Not yet a comparable stretch of history.";
+  const more = moverRows.length > 3
+    ? `<button type="button" class="small" id="movers-expand">${moversExpanded ? "Show top 3" : "Show all " + moverRows.length}</button>`
+    : "";
+  const listsHref = "lists/" + (location.search || "");
+  box.hidden = false;
+  box.innerHTML = `<div class="intel-card"><h3>${esc(moverLabel)}</h3>${
+    shown.length ? shown.map(moverLine).join("") : `<p class="meta" style="margin:0">${empty}</p>`
+  }<div class="intel-more">${more}<a class="small" href="${esc(listsHref)}">Wide spreads and thin markets</a></div></div>`;
+}
+
+async function renderIntel() {
+  const box = document.getElementById("intel");
+  const items = Object.keys(byItem);
+  if (!items.length) { box.hidden = true; return; }
+
+  const { data: hist } = await warmMarketMovers();
+  const liveSellCount = items.filter(i => byItem[i].sell).length;
+  const baseline = marketMoverBaseline(hist || [], liveSellCount);
+  const older = baseline.older;
+  moverBaseline = baseline.comparable;
+  moverLabel = baseline.comparable ? (baseline.label || "Movers (~7 days)") : "Movers";
+  moverRows = !baseline.comparable ? [] : items.map(i => {
+    const now = byItem[i].sell;
+    const old = older[i];
+    if (!now || !old || !old.median) return null;
+    const pct = ((now.median - old.median) / old.median) * 100;
+    return { i, now, old, pct };
+  }).filter(x => x && Math.abs(x.pct) >= 5).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
+  paintMovers();
+}
+document.getElementById("intel").addEventListener("click", e => {
+  if (e.target.closest("#movers-expand")) {
+    moversExpanded = !moversExpanded;
+    paintMovers();
+    return;
+  }
+  const a = e.target.closest("[data-open]");
+  if (!a) return;
+  e.preventDefault();
+  openItem(a.dataset.open);
+});
+
+function sortValue(item, key) {
+  const e = byItem[item] || {};
+  if (key === "item") return item;
+  if (key === "sell") return e.sell ? Number(e.sell.median) : null;
+  if (key === "buy") return e.buy ? Number(e.buy.median) : null;
+  if (key === "spread") return marketSpread(e.sell, e.buy);
+  return total(item);
+}
+
+function filteredItems() {
+  const f = norm(filterEl.value);
+  const dir = marketSort.dir === "asc" ? 1 : -1;
+  return Object.keys(byItem).filter(i => !f || i.includes(f))
+    .sort((a, b) => {
+      const av = sortValue(a, marketSort.key);
+      const bv = sortValue(b, marketSort.key);
+      if (marketSort.key === "item") return dir * a.localeCompare(b) || a.localeCompare(b);
+      const aMissing = av == null || av === "";
+      const bMissing = bv == null || bv === "";
+      if (aMissing && bMissing) return a.localeCompare(b);
+      if (aMissing) return 1;
+      if (bMissing) return -1;
+      if (av === bv) return a.localeCompare(b);
+      return av > bv ? dir : -dir;
+    });
+}
+
+function paintSortButtons() {
+  document.querySelectorAll("#market-head [data-sort]").forEach(btn => {
+    const on = btn.dataset.sort === marketSort.key;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-sort", on ? (marketSort.dir === "asc" ? "ascending" : "descending") : "none");
+  });
+}
+
+function renderList() {
+  const items = filteredItems();
+  document.getElementById("h-sell").textContent = "Sell (unenchanted, d / " + unitWord() + ")";
+  document.getElementById("h-buy").textContent = "Buy (unenchanted, d / " + unitWord() + ")";
+  document.getElementById("h-spread").textContent = "Spread (d / " + unitWord() + ")";
+  paintSortButtons();
+  document.getElementById("list").innerHTML = items.map(i => {
+    const e = byItem[i];
+    const spread = marketSpread(e.sell, e.buy);
+    const spreadText = spread == null ? "-" : ((spread * k() >= 0 ? "+" : "") + fmtD(spread * k()) + " d");
+    return `<div class="mrow mrow-market${i === selected ? " sel" : ""}" data-item="${esc(i)}">
+      <span class="itemname">${itemIcon(i, true)}<span><b>${esc(i)}</b><small class="m-phone-meta">Spread ${esc(spreadText)} · ${total(i)} shop${total(i) === 1 ? "" : "s"}</small></span></span>
+      <span class="m-spark-cell">${marketSparkline(sparkByItem[i], SELL)}</span>
+      <span>${priceCell(e.sell)}</span><span>${priceCell(e.buy)}</span>
+      <span>${spreadCell(e)}</span>
+      <span class="meta">${total(i)}</span></div>`;
+  }).join("") || '<p class="meta" style="padding:10px 12px">Nothing matches.</p>';
+}
+const total = i => ((byItem[i].sell || {}).n || 0) + ((byItem[i].buy || {}).n || 0);
+
+async function openItem(item, opts) {
+  selected = item;
+  enchantModes = typeof marketEnchantModesForItem === "function" ? marketEnchantModesForItem(item) : [];
+  const prefer = (opts && opts.enchant) || new URLSearchParams(location.search).get("enchant") || "plain";
+  enchantModeId = parseEnchantModeParam(prefer);
+  if (enchantModes.length && !enchantModes.some(m => m.id === enchantModeId)) {
+    enchantModeId = enchantModes[0].id;
+  }
+  renderList();
+  const d = document.getElementById("detail");
+  d.hidden = false;
+  document.getElementById("d-icon").innerHTML = itemIcon(item, true);
+  document.getElementById("d-name").textContent = item;
+  const enchantLabel = enchantModeId && enchantModeId !== "plain" ? enchantModeId : "";
+  const title = (enchantLabel ? item + " (" + enchantLabel + ")" : item) + " - Market - CivShops";
+  setPageMeta({
+    title,
+    description: "Live diamond market rates for " + item + " on CivShops.",
+    url: absPageHref("market", { item, ...(enchantLabel ? { enchant: enchantLabel } : {}) }),
+    image: itemImg(item)
+  });
+  document.getElementById("d-sell").href = findHref("sell", item);
+  document.getElementById("d-buy").href = findHref("want", item);
+  paintEnchantModes();
+  syncMarketScopeUrl();
+  d.scrollIntoView({ block: "nearest", behavior: "smooth" });
+
+  await ensureMarketTables();
+  if (includeUnknownMarket && !marketPlaceFilter().nation && !marketPlaceFilter().city) await ensureUnknownListings();
+  const { data, error } = await sb.from("market_history").select("*").eq("item", item).order("day", { ascending: true });
+  if (error) { document.getElementById("chart").innerHTML = '<p class="meta">Couldn\'t load history.</p>'; return; }
+  itemHistory = { sell: (data || []).filter(h => h.side === "sell"), buy: (data || []).filter(h => h.side === "buy") };
+  const opened = enchantModes.length ? itemRatesForMode(item) : (byItem[item] || {});
+  chartSide = (!opened.sell && (opened.buy || itemHistory.buy.length) && !itemHistory.sell.length) ? "buy" : "sell";
+  renderDetail();
+}
+
+function stat(label, m, color) {
+  if (!m) return `<div class="stat"><div class="lbl"><i style="background:${color}"></i> ${label}</div><div class="big">-</div><div class="meta">nobody lists this right now</div></div>`;
+  return `<div class="stat">
+    <div class="lbl"><i style="background:${color}"></i> ${label}</div>
+    <div class="big">${fmtD(m.median * k())} <span class="meta">d / ${unitWord()}</span></div>
+    <div class="meta">usual range ${fmtD(m.low * k())} - ${fmtD(m.high * k())} \u00b7 ${m.n} shop${m.n === 1 ? "" : "s"}
+      ${m.outliers ? ` \u00b7 ${m.outliers} odd price${m.outliers === 1 ? "" : "s"} ignored` : ""}
+      ${m.n < 3 ? ' <span class="tag warn">few shops</span>' : ""}</div></div>`;
+}
+
+const LISTING_LINE_COLORS = ["#e07a5f", "#5b8def", "#c77dff", "#2ec4b6", "#f4a261", "#4cc9f0", "#f72585", "#90be6d", "#ffd166", "#9b5de5", "#ef476f", "#06d6a0"];
+
+function listingShopName(l) {
+  if (String(l.shop_id || "").startsWith("unk:")) return "Unknown";
+  const shop = (allShops || []).find(s => String(s.id) === String(l.shop_id));
+  return shop && shop.name ? shop.name : "Shop";
+}
+function listingUpdatedDay(l) {
+  if (l && l.updated_at) return String(l.updated_at).slice(0, 10);
+  if (String(l && l.shop_id || "").startsWith("unk:")) {
+    const id = String(l.shop_id).slice(4);
+    const row = (allUnknown || []).find(u => String(u.id) === id);
+    if (row && row.updated_at) return String(row.updated_at).slice(0, 10);
+  }
+  return "";
+}
+/** Live offers for the open item. Enchantable items follow the selected enchant chip. */
+function listingsForCompare(item) {
+  let rows;
+  if (enchantModes.length) rows = itemListingsForMode(item).concat(unknownListingsForItemMode(item));
+  else {
+    const { nation, city } = marketPlaceFilter();
+    const shopOk = {};
+    (allShops || []).forEach(s => {
+      const p = (allProfiles || []).find(x => String(x.id) === String(s.owner_id));
+      if (!s || !shopListedPublicly(s, p)) return;
+      if (!placeFilterMatch(s, city, nation)) return;
+      shopOk[String(s.id)] = true;
+    });
+    rows = (allListings || []).filter(l => l.in_stock && !l.timed_out && shopOk[String(l.shop_id)]
+      && (l.sell_item === item || l.want_item === item)
+      && !isBundleItem(l.sell_item) && !isBundleItem(l.want_item)
+      && !String(l.enchants || "").trim());
+    if (includeUnknownMarket && !nation && !city) {
+      rows = rows.concat((allUnknown || []).map(mapUnknownListingForMarket).filter(l => l && l.in_stock !== false
+        && (l.sell_item === item || l.want_item === item)
+        && !String(l.enchants || "").trim()));
+    }
+  }
+  return latestUnknownOffers(rows.filter(l => dealRate(l, l.sell_item !== item) != null), item);
+}
+/** Keep the newest unknown row for each chest, item, and side. */
+function latestUnknownOffers(rows, item) {
+  const best = new Map();
+  const claimed = [];
+  (rows || []).forEach(l => {
+    if (!String(l.shop_id || "").startsWith("unk:")) { claimed.push(l); return; }
+    const side = l.sell_item === item ? "sell" : "buy";
+    const key = unknownChestShopId(l) + "|" + item + "|" + side;
+    const prev = best.get(key);
+    if (!prev || unknownVoteNewer(l, prev)) best.set(key, l);
+  });
+  return claimed.concat([...best.values()]);
+}
+function compareListingSeries(item, days) {
+  const groups = new Map();
+  listingsForCompare(item).forEach(l => {
+    const selling = l.sell_item === item;
+    const rate = dealRate(l, !selling);
+    if (rate == null || !isFinite(rate) || rate <= 0) return;
+    const side = selling ? "sells" : "buys";
+    const key = side + "|" + rate.toFixed(6);
+    const start = listingUpdatedDay(l);
+    const g = groups.get(key) || { side, rate, start, shops: [], shopKeys: [] };
+    if (start && (!g.start || start < g.start)) g.start = start;
+    const unknown = String(l.shop_id || "").startsWith("unk:");
+    const name = unknown ? "Unknown listing" : listingShopName(l);
+    const shopKey = unknown ? String(l.shop_id) : name;
+    if (!g.shopKeys.includes(shopKey)) {
+      g.shopKeys.push(shopKey);
+      g.shops.push(name);
+    }
+    groups.set(key, g);
+  });
+  return [...groups.values()].sort((a, b) => a.rate - b.rate || a.side.localeCompare(b.side)).map((g, i) => {
+    const pts = days.filter(d => !g.start || d >= g.start).map(d => ({ d, m: g.rate, lo: g.rate, hi: g.rate, n: g.shops.length }));
+    const who = g.shops.length === 1 ? g.shops[0] : g.shops.length + " shops";
+    return {
+      name: who + " · " + g.side,
+      color: LISTING_LINE_COLORS[i % LISTING_LINE_COLORS.length],
+      pts,
+      shade: false,
+      dash: g.side === "buys",
+      shops: g.shops,
+      side: g.side,
+      listing: true
+    };
+  }).filter(s => s.pts.length).map(s => {
+    const named = s.shops.filter(name => name !== "Unknown listing");
+    const unknownCount = s.shops.length - named.length;
+    if (unknownCount === 1) named.push("Unknown listing");
+    else if (unknownCount > 1) named.push(unknownCount + " unknown listings");
+    const who = named.length === 1 ? named[0] : named.length + " shops";
+    return { ...s, shops: named, name: who + " · " + s.side };
+  });
+}
+function fmtCompareD(rate, rates) {
+  const v = rate * k();
+  const base = fmtD(v);
+  const clash = (rates || []).some(r => Math.abs(r - rate) > 1e-9 && fmtD(r * k()) === base);
+  if (!clash) return base;
+  if (v >= 100) return v.toFixed(1);
+  if (v >= 10) return v.toFixed(2);
+  if (v >= 1) return v.toFixed(3);
+  return String(+Number(v).toPrecision(3));
+}
+function paintCompareToggle() {
+  const btn = document.getElementById("d-compare-listings");
+  if (!btn) return;
+  btn.classList.toggle("on", compareListings);
+  btn.setAttribute("aria-pressed", compareListings ? "true" : "false");
+}
+function paintChartSide() {
+  document.querySelectorAll("#ranges button[data-side]").forEach(b => {
+    const on = b.dataset.side === chartSide;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+function chartSideName() {
+  return chartSide === "buy" ? "Buying at" : "Selling for";
+}
+/** Saved days for one side, with today replaced by the live rate shown above the graph. */
+function historyPointsForSide(side, rates, cut) {
+  const pts = (itemHistory[side] || []).filter(h => Date.parse(h.day) >= cut)
+    .map(h => ({ d: h.day, m: Number(h.median), lo: Number(h.low), hi: Number(h.high), n: h.n }));
+  const { nation, city } = marketPlaceFilter();
+  const enchantHistory = enchantModes.length && enchantModeId !== "plain";
+  const live = rates && rates[side];
+  const today = new Date().toISOString().slice(0, 10);
+  if (nation || city) return pts;
+  // Enchant views are not in the saved daily history, so the graph uses today's live rate.
+  if (enchantHistory) {
+    if (!live || (rangeDays && Date.parse(today) < cut)) return [];
+    return [{ d: today, m: Number(live.median), lo: Number(live.low), hi: Number(live.high), n: live.n }];
+  }
+  const withoutToday = pts.filter(p => p.d !== today);
+  if (!live || (rangeDays && Date.parse(today) < cut)) return withoutToday;
+  withoutToday.push({ d: today, m: Number(live.median), lo: Number(live.low), hi: Number(live.high), n: live.n });
+  return withoutToday.sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function renderDetail() {
+  if (!selected) return;
+  paintEnchantModes();
+  paintCompareToggle();
+  document.getElementById("d-sell").href = findHref("sell", selected);
+  document.getElementById("d-buy").href = findHref("want", selected);
+  // Enchantable items: rates from filtered listings; others use aggregate byItem
+  const e = enchantModes.length ? itemRatesForMode(selected) : (byItem[selected] || {});
+  document.getElementById("d-stats").innerHTML = stat("Shops are selling for", e.sell, SELL) + stat("Shops are buying at", e.buy, BUY);
+  paintChartSide();
+  document.querySelectorAll("#ranges button[data-range]").forEach(b => b.classList.toggle("on", Number(b.dataset.range) === rangeDays));
+  const cut = rangeDays ? Date.now() - rangeDays * DAYMS : 0;
+  const enchantHistory = enchantModes.length && enchantModeId !== "plain";
+  const buyChart = document.getElementById("chart-buy");
+  const showBoth = chartSide === "both";
+  if (buyChart) buyChart.hidden = !showBoth;
+  const paintSide = side => {
+    const sidePts = historyPointsForSide(side, e, cut);
+    const sideColor = side === "buy" ? BUY : SELL;
+    let series;
+    if (compareListings && !showBoth) {
+      const today = new Date().toISOString().slice(0, 10);
+      const days = [...new Set(sidePts.map(p => p.d).concat(today))]
+        .filter(d => !rangeDays || Date.parse(d) >= cut)
+        .sort();
+      const wantSide = side === "buy" ? "buys" : "sells";
+      const listingLines = compareListingSeries(selected, days).filter(s => s.side === wantSide);
+      let mainPts = sidePts;
+      if (enchantHistory) {
+        const live = e[side];
+        mainPts = live && days.length
+          ? days.map(d => ({ d, m: live.median, lo: live.median, hi: live.median, n: live.n }))
+          : [];
+      }
+      series = listingLines.concat(mainPts.length
+        ? [{ name: "Market price", color: sideColor, outline: "#ffffff", shade: false, main: true, pts: mainPts }]
+        : []);
+    } else {
+      series = sidePts.length ? [{ name: side === "buy" ? "Buying at" : "Selling for", color: sideColor, pts: sidePts }] : [];
+    }
+    return { series, sidePts };
+  };
+  const primarySide = showBoth ? "sell" : chartSide;
+  const primary = paintSide(primarySide);
+  drawChart(document.getElementById("chart"), primary.series, primarySide === "buy"
+    ? "No buying prices in this range yet."
+    : "No selling prices in this range yet.");
+  let legendSeries = primary.series;
+  let days = new Set(primary.sidePts.map(p => p.d)).size;
+  if (showBoth && buyChart) {
+    const buy = paintSide("buy");
+    drawChart(buyChart, buy.series, "No buying prices in this range yet.");
+    legendSeries = primary.series.concat(buy.series);
+    days = Math.max(days, new Set(buy.sidePts.map(p => p.d)).size);
+  }
+  document.getElementById("legend").innerHTML = compareListings && !showBoth
+    ? legendSeries.map(s => {
+      const swatch = s.main
+        ? `<i class="market-main-swatch"></i>`
+        : `<i style="background:${s.color}"></i>`;
+      const rates = legendSeries.filter(x => x.listing && x.pts[0]).map(x => x.pts[0].m);
+      const label = s.main ? "Market price" : `${esc(s.name)} · ${fmtCompareD(s.pts[0] && s.pts[0].m, rates)} d`;
+      return `<span>${swatch}${label}</span>`;
+    }).join("")
+    : legendSeries.map(s => `<span><i style="background:${s.color}"></i>${s.name} (line = typical, shading = usual range)</span>`).join("");
+  const { nation, city } = marketPlaceFilter();
+  const scopeBits = [city, nation].filter(Boolean);
+  const scopeNote = scopeBits.length
+    ? " History stays server-wide."
+    : "";
+  const savedNote = historyDayCount
+    ? ` ${historyDayCount} day${historyDayCount === 1 ? "" : "s"} of history saved.`
+    : "";
+  const enchLabel = (currentEnchantMode() || {}).label || enchantModeId;
+  const enchNote = enchantModes.length
+    ? (enchantHistory
+      ? ` Enchant graph uses today's rate.`
+      : "")
+    : "";
+  const compareNote = compareListings && !showBoth
+    ? " Listing lines use the current price. Tap a line to see the stores."
+    : "";
+  document.getElementById("d-note").textContent = (enchantHistory
+    ? ""
+    : days < 1
+    ? "No history for this graph yet."
+    : "Prices are saved once a day.") + savedNote + scopeNote + enchNote + compareNote;
+}
+
+function drawChart(el, series, emptyText) {
+  const kk = k();
+  const all = series.flatMap(s => s.pts);
+  if (!all.length) { el.innerHTML = `<p class="meta">${emptyText || "No history in this range yet."}</p>`; return; }
+  const W = 720, H = 290, R = 14, T = 12, B = 28;
+  const days = [...new Set(all.map(p => p.d))].sort();
+  let lo = Math.min(...all.map(p => (p.lo != null ? p.lo : p.m) * kk)), hi = Math.max(...all.map(p => (p.hi != null ? p.hi : p.m) * kk));
+  const pad = (hi - lo) * 0.12 || hi * 0.1 || 1;
+  lo = Math.max(0, lo - pad); hi += pad;
+
+  const raw = (hi - lo) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw || 1e-9)));
+  const step = ([1, 2, 2.5, 5, 10].find(m => m * mag >= raw) || 10) * mag;
+  const yTicks = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) yTicks.push({ v, label: fmtD(v) });
+  // Extra left pad so end-anchored axis labels (e.g. 0.0085) are not clipped by the viewBox
+  const L = Math.max(56, Math.min(88, 16 + Math.max(4, ...yTicks.map(t => t.label.length)) * 7.2));
+  const t0 = Date.parse(days[0]), span = Math.max(Date.parse(days[days.length - 1]) - t0, DAYMS);
+  const xOf = d => L + (days.length === 1 ? (W - L - R) / 2 : (Date.parse(d) - t0) / span * (W - L - R));
+  const yOf = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+
+  let grid = "";
+  yTicks.forEach(({ v, label }) => {
+    grid += `<line x1="${L}" x2="${W - R}" y1="${yOf(v)}" y2="${yOf(v)}" stroke="#3a3e37" stroke-width="1"/><text x="${L - 8}" y="${yOf(v) + 4}" text-anchor="end">${label}</text>`;
+  });
+  const nTicks = Math.min(6, days.length);
+  for (let i = 0; i < nTicks; i++) {
+    const d = days[Math.round(i * (days.length - 1) / Math.max(1, nTicks - 1))];
+    const anchor = i === 0 && nTicks > 1 ? "start" : i === nTicks - 1 && nTicks > 1 ? "end" : "middle";
+    grid += `<text x="${xOf(d)}" y="${H - 8}" text-anchor="${anchor}">${new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })}</text>`;
+  }
+
+  let shapes = "";
+  const ordered = series.slice().sort((a, b) => (a.main ? 1 : 0) - (b.main ? 1 : 0));
+  ordered.forEach(s => {
+    const top = s.pts.map(p => `${xOf(p.d)},${yOf((p.hi != null ? p.hi : p.m) * kk)}`), bot = s.pts.slice().reverse().map(p => `${xOf(p.d)},${yOf((p.lo != null ? p.lo : p.m) * kk)}`);
+    if (s.shade !== false && s.pts.length > 1) shapes += `<polygon points="${top.concat(bot).join(" ")}" fill="${s.color}" opacity=".16"/>`;
+    const pts = s.pts.map(p => xOf(p.d) + "," + yOf(p.m * kk)).join(" ");
+    if (s.outline) shapes += `<polyline fill="none" stroke="${s.outline}" stroke-width="5.4" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/>`;
+    shapes += `<polyline fill="none" stroke="${s.color}" stroke-width="${s.main ? 2.6 : 2}" stroke-linejoin="round" ${s.dash ? 'stroke-dasharray="5 4"' : ""} points="${pts}"/>`;
+    if (s.pts.length <= 45) shapes += s.pts.map(p => `<circle cx="${xOf(p.d)}" cy="${yOf(p.m * kk)}" r="${s.main ? 3.1 : 2.4}" fill="${s.color}" ${s.outline ? `stroke="${s.outline}" stroke-width="1.4"` : ""}/>`).join("");
+  });
+  el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="price history">${grid}${shapes}
+    <line id="guide" y1="${T}" y2="${H - B}" stroke="#98998c" stroke-dasharray="3 3" visibility="hidden"/>
+    <rect id="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg><div class="tip" id="tip" hidden></div>`;
+
+  const svg = el.querySelector("svg"), tip = el.querySelector("#tip"), guide = el.querySelector("#guide");
+  const show = ev => {
+    const r = svg.getBoundingClientRect();
+    const px = (ev.clientX - r.left) / r.width * W;
+    const py = (ev.clientY - r.top) / r.height * H;
+    const d = days.reduce((best, x) => Math.abs(xOf(x) - px) < Math.abs(xOf(best) - px) ? x : best, days[0]);
+    guide.setAttribute("x1", xOf(d)); guide.setAttribute("x2", xOf(d)); guide.setAttribute("visibility", "visible");
+    let rows;
+    if (series.some(s => s.listing || s.main)) {
+      const market = series.find(s => s.main);
+      const marketPt = market && market.pts.find(q => q.d === d);
+      const near = series.filter(s => s.listing).map(s => {
+        const p = s.pts.find(q => q.d === d);
+        return p ? { s, p, dist: Math.abs(yOf(p.m * kk) - py) } : null;
+      }).filter(Boolean).sort((a, b) => a.dist - b.dist);
+      const hit = near.filter(x => x.dist <= 12);
+      const shown = hit.length ? hit : near.slice(0, 1);
+      rows = (marketPt ? `<div><span style="color:${market.color}">\u25cf</span> Market price: <b>${fmtD(marketPt.m * kk)}</b></div>` : "")
+        + shown.map(({ s, p }) => {
+          const rates = series.filter(x => x.listing && x.pts[0]).map(x => x.pts[0].m);
+          return `<div><span style="color:${s.color}">\u25cf</span> ${esc((s.shops || []).join(", "))} ${esc(s.side || "")}: <b>${fmtCompareD(p.m, rates)}</b></div>`;
+        }).join("");
+    } else {
+      rows = series.map(s => { const p = s.pts.find(q => q.d === d); return p ? `<div><span style="color:${s.color}">\u25cf</span> ${s.name}: <b>${fmtD(p.m * kk)}</b> (${fmtD(p.lo * kk)} - ${fmtD(p.hi * kk)}, ${p.n} shop${p.n === 1 ? "" : "s"})</div>` : ""; }).join("");
+    }
+    tip.innerHTML = `<b>${new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</b>${rows}`;
+    tip.hidden = false;
+    const pct = xOf(d) / W * 100;
+    tip.style.left = pct > 60 ? "auto" : (pct + 2) + "%";
+    tip.style.right = pct > 60 ? (100 - pct + 2) + "%" : "auto";
+  };
+  svg.addEventListener("mousemove", show);
+  svg.addEventListener("mouseleave", () => { tip.hidden = true; guide.setAttribute("visibility", "hidden"); });
+  svg.addEventListener("pointerdown", show);
+  svg.addEventListener("click", show);
+  svg.addEventListener("pointermove", ev => { if (ev.pointerType !== "mouse") show(ev); });
+}
+
+document.getElementById("list").addEventListener("click", e => { const r = e.target.closest("[data-item]"); if (r) openItem(r.dataset.item); });
+document.getElementById("ranges").addEventListener("click", e => {
+  const b = e.target.closest("button[data-range]");
+  if (b) { rangeDays = Number(b.dataset.range); renderDetail(); return; }
+  const sideBtn = e.target.closest("button[data-side]");
+  if (sideBtn) {
+    chartSide = sideBtn.dataset.side === "buy" || sideBtn.dataset.side === "both" ? sideBtn.dataset.side : "sell";
+    if (chartSide === "both") compareListings = false;
+    renderDetail();
+    return;
+  }
+  if (e.target.closest("#d-compare-listings")) {
+    if (chartSide === "both") chartSide = "sell";
+    compareListings = !compareListings;
+    const ready = compareListings && includeUnknownMarket && !marketPlaceFilter().nation && !marketPlaceFilter().city
+      ? ensureUnknownListings()
+      : Promise.resolve();
+    ready.then(() => renderDetail());
+  }
+});
+document.getElementById("market-head").addEventListener("click", e => {
+  const btn = e.target.closest("[data-sort]");
+  if (!btn) return;
+  const key = btn.dataset.sort;
+  if (marketSort.key === key) marketSort.dir = marketSort.dir === "asc" ? "desc" : "asc";
+  else marketSort = { key, dir: key === "item" ? "asc" : "desc" };
+  renderList();
+});
+document.getElementById("d-enchant-modes").addEventListener("click", e => {
+  const b = e.target.closest("[data-enchant-mode]");
+  if (!b) return;
+  enchantModeId = b.dataset.enchantMode;
+  syncMarketScopeUrl();
+  renderDetail();
+});
+document.getElementById("d-share").onclick = async () => {
+  if (!selected) return;
+  const enchant = enchantModeId && enchantModeId !== "plain" ? enchantModeId : undefined;
+  const ok = await copyText(embedHref({ item: selected, enchant }));
+  setMsg(msg, ok ? "Market link copied." : "Couldn't copy.", ok ? "ok" : "err");
+};
+document.getElementById("d-close").onclick = () => {
+  document.getElementById("detail").hidden = true;
+  selected = null;
+  enchantModes = [];
+  enchantModeId = "plain";
+  document.getElementById("d-enchant-modes").hidden = true;
+  const buyChart = document.getElementById("chart-buy");
+  if (buyChart) { buyChart.hidden = true; buyChart.innerHTML = ""; }
+  const u = new URL(location.href);
+  u.searchParams.delete("item");
+  u.searchParams.delete("enchant");
+  window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+  setPageMeta({
+    title: "Market - CivShops",
+    description: "Live diamond market rates across CivShops.",
+    url: absPageHref("market"),
+    image: itemImg("diamond")
+  });
+  renderList();
+};
+unitSel.addEventListener("change", () => { renderList(); if (selected) renderDetail(); });
+filterEl.addEventListener("input", renderList);
+async function onMarketScopeChange() {
+  fillPlaceOptions();
+  syncMarketScopeUrl();
+  await recompute();
+  if (selected) {
+    if (includeUnknownMarket && !marketPlaceFilter().nation && !marketPlaceFilter().city) await ensureUnknownListings();
+    renderDetail();
+  }
+}
+nationEl.addEventListener("change", onMarketScopeChange);
+cityEl.addEventListener("change", onMarketScopeChange);
+
+document.getElementById("market-filter-open").onclick = () => openMarketFilters();
+marketFilterOverlay.querySelectorAll("[data-close-market-filters]").forEach(el => {
+  el.addEventListener("click", () => closeMarketFilters());
+});
+document.getElementById("market-save-filter-defaults").onclick = () => {
+  saveMarketFilterPrefs({ excludeUnknown: !includeUnknownMarket });
+  setMsg(msg, "Saved market filter default.", "ok");
+};
+mExcludeUnknown.addEventListener("change", async () => {
+  includeUnknownMarket = !mExcludeUnknown.checked;
+  updateMarketFilterChrome();
+  marketUnknownP = null;
+  allUnknown = [];
+  await recompute();
+  if (selected) {
+    if (includeUnknownMarket) await ensureUnknownListings();
+    renderDetail();
+  }
+});
+
+load();
+</script>
+</body>
+</html>
