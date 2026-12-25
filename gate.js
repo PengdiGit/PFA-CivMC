@@ -1,7 +1,8 @@
 /* Preview lock for the PFA site. This is a browser gate, not server auth. */
 (function () {
-  var HASH = "d67b4c948cf3b76c4e055d7a94038bf1c68f1be79afca27a696696b33980375c";
+  var PASS = "peepeefart123!";
   var KEY = "pfa_site_unlock";
+  var TOKEN = "ok";
   var root = document.documentElement;
 
   function ensureLockStyle() {
@@ -24,23 +25,27 @@
   ensureLockStyle();
 
   function unlocked() {
-    try { return sessionStorage.getItem(KEY) === HASH; } catch (e) { return false; }
+    try { return sessionStorage.getItem(KEY) === TOKEN; } catch (e) { return false; }
   }
   function markUnlocked() {
-    try { sessionStorage.setItem(KEY, HASH); } catch (e) {}
+    try { sessionStorage.setItem(KEY, TOKEN); } catch (e) {}
     root.classList.remove("pfa-locked");
     var gate = document.getElementById("pfa-gate");
     if (gate) gate.remove();
   }
-  function hex(buf) {
-    return Array.prototype.map.call(new Uint8Array(buf), function (b) {
-      return b.toString(16).padStart(2, "0");
-    }).join("");
+  function showErr(err, text) {
+    if (!err) return;
+    err.hidden = false;
+    err.textContent = text;
   }
-  async function digest(text) {
-    var data = new TextEncoder().encode(text);
-    var buf = await crypto.subtle.digest("SHA-256", data);
-    return hex(buf);
+  function tryUnlock(input, err) {
+    var value = String(input && input.value || "").trim();
+    if (value === PASS) {
+      markUnlocked();
+      return;
+    }
+    showErr(err, "Wrong password.");
+    if (input) input.select();
   }
 
   root.classList.add("pfa-locked");
@@ -51,10 +56,11 @@
 
   function mount() {
     if (document.getElementById("pfa-gate")) return;
+    if (!document.body) return;
     var wrap = document.createElement("div");
     wrap.id = "pfa-gate";
     wrap.innerHTML =
-      '<form class="pfa-gate-card" id="pfa-gate-form">' +
+      '<form class="pfa-gate-card" id="pfa-gate-form" action="#">' +
         '<img src="' + gateAsset("dcservericon.png") + '" alt="" width="72" height="72">' +
         "<h1>PFA</h1>" +
         "<p>This site is locked while it is being prepared.</p>" +
@@ -67,15 +73,19 @@
     var form = document.getElementById("pfa-gate-form");
     var input = document.getElementById("pfa-gate-pass");
     var err = document.getElementById("pfa-gate-err");
-    form.addEventListener("submit", async function (ev) {
-      ev.preventDefault();
-      err.hidden = true;
-      var got = await digest(input.value);
-      if (got === HASH) markUnlocked();
-      else {
-        err.hidden = false;
-        input.select();
+    var button = form.querySelector("button");
+    function onSubmit(ev) {
+      if (ev) ev.preventDefault();
+      try {
+        tryUnlock(input, err);
+      } catch (e) {
+        showErr(err, "Could not check the password. Refresh and try again.");
       }
+    }
+    form.addEventListener("submit", onSubmit);
+    if (button) button.addEventListener("click", onSubmit);
+    input.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") onSubmit(ev);
     });
     input.focus();
   }
