@@ -622,6 +622,7 @@ function navLeftHtml() {
     `<a href="${homeHref()}"${k === "pfa" ? ' class="nav-active" aria-current="page"' : ""}>Home</a>` +
     `<a href="${pageHref("wallet")}"${k === "wallet" ? ' class="nav-active" aria-current="page"' : ""}>Wallet</a>` +
     `<a href="${civshopsHref("home/")}">CivShops</a>` +
+    `<a href="https://civjobs.pengworld.net/home/">CivJobs</a>` +
     "</span>";
 }
 function navDiscordHtml() {
@@ -3213,6 +3214,7 @@ async function renderNav() {
     drawer += navDrawerLink(pageHref("settings"), "Settings", "settings");
     drawer += navDrawerLink(pageHref("wallet"), "Wallet", "wallet");
     drawer += navDrawerLink(civshopsHref("home/"), "CivShops", "store");
+    drawer += navDrawerLink("https://civjobs.pengworld.net/home/", "CivJobs", "store");
     if (needsVerification(profile)) {
       drawer += navDrawerLink(pageHref("verify"), "Verify account", "link", "nav-drawer-primary");
     }
@@ -3230,6 +3232,7 @@ async function renderNav() {
     drawer += navDrawerLink(pageHref("signup"), "Sign up", "userPlus", "nav-drawer-primary");
     drawer += navDrawerSep();
     drawer += navDrawerLink(civshopsHref("home/"), "CivShops", "store");
+    drawer += navDrawerLink("https://civjobs.pengworld.net/home/", "CivJobs", "store");
   }
 
   if (USE_MOCK) {
