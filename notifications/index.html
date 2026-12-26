@@ -51,7 +51,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="../app.js?v=104"></script>
+<script src="../app.js?v=105"></script>
 <script>
 (function () {
   const msg = document.getElementById("msg");
@@ -63,9 +63,10 @@
     { key: "sale_invite", title: "Sale invites" },
     { key: "delivery", title: "Deliveries" },
     { key: "buy_order", title: "Buy orders" },
+    { key: "message", title: "Messages" },
     { key: "other", title: "Other" }
   ];
-  const groupOf = n => (n.type === "sale_invite" || n.type === "delivery" || n.type === "buy_order") ? n.type : "other";
+  const groupOf = n => (n.type === "sale_invite" || n.type === "delivery" || n.type === "buy_order" || n.type === "message") ? n.type : "other";
   const when = t => new Date(t).toLocaleString(undefined, { hour12: false });
 
   function jobIdOf(n) {
@@ -98,6 +99,10 @@
       body = esc(cleanBody(p.body));
       const job = jobIdOf(n);
       if (job) actions += `<a class="small primary" href="${esc(pageHref("deliveries", "job=" + encodeURIComponent(job)))}" data-act="open" data-id="${n.id}">Open job</a>`;
+    } else if (n.type === "message") {
+      title = esc(p.title || "New message");
+      body = esc(p.body || "");
+      if (p.conversation_id) actions += `<a class="small primary" href="${esc("https://civshops.pengworld.net/messages/?c=" + encodeURIComponent(p.conversation_id))}" data-act="open" data-id="${n.id}">Open messages</a>`;
     } else if (n.type === "buy_order") {
       title = esc(p.title || "Buy order");
       body = esc(p.body || "");

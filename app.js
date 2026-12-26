@@ -530,6 +530,92 @@ function navBellHtml(unread) {
   const label = n > 0 ? `Notifications (${n} unread)` : "Notifications";
   return `<a class="nav-bell" href="${pageHref("notifications")}" title="${label}" aria-label="${label}">${uiIcon("bell", 20)}${badge}</a>`;
 }
+(function () {
+  const style = document.createElement("style");
+  style.textContent = ".nav-messages .nav-note-badge[hidden]{display:none!important}@media(max-width:640px){nav a.nav-messages{display:none}}";
+  document.head.appendChild(style);
+})();
+UI_ICONS.messages = '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>';
+let messagesNav = { uid: "", allowed: false, unread: 0, at: 0 };
+let messagesNavTimer = null;
+function messagesNavHref() { return civshopsHref("messages/"); }
+async function refreshMessagesAccess(session) {
+  const uid = session?.user?.id || "";
+  if (!uid || USE_MOCK) {
+    messagesNav = { uid: "", allowed: false, unread: 0, at: 0 };
+    return;
+  }
+  if (messagesNav.uid === uid && Date.now() - messagesNav.at < 15000) return;
+  try {
+    const { data, error } = await sb.rpc("feature_access", { p_feature: "messages" });
+    const allowed = !error && !!data?.allowed;
+    let unread = 0;
+    if (allowed) {
+      const r = await sb.rpc("chat", { p_action: "unread", p_data: {} });
+      if (!r.error) unread = Number(r.data?.unread || 0);
+    }
+    const current = await getLocalSession();
+    if ((current?.user?.id || "") !== uid) return;
+    messagesNav = { uid, allowed, unread, at: Date.now() };
+  } catch (_) {
+    messagesNav = { uid, allowed: false, unread: 0, at: Date.now() };
+  }
+}
+function navMessagesHtml() {
+  if (!messagesNav.allowed) return "";
+  const n = messagesNav.unread;
+  const label = n ? `Messages (${n} unread)` : "Messages";
+  return `<a class="nav-bell nav-messages" href="${esc(messagesNavHref())}" title="${label}" aria-label="${label}">${uiIcon("messages", 20)}<span class="nav-note-badge" aria-hidden="true"${n ? "" : " hidden"}>${n > 9 ? "9+" : n}</span></a>`;
+}
+function updateMessagesNav(unread) {
+  messagesNav.unread = Number(unread) || 0;
+  const n = messagesNav.unread;
+  document.querySelectorAll(".nav-messages").forEach(el => {
+    const label = n ? `Messages (${n} unread)` : "Messages";
+    el.title = label;
+    el.setAttribute("aria-label", label);
+    const badge = el.querySelector(".nav-note-badge");
+    if (badge) { badge.hidden = !n; badge.textContent = n > 9 ? "9+" : String(n); }
+  });
+  document.querySelectorAll("[data-messages-drawer]").forEach(el => {
+    el.textContent = n ? `Messages (${n})` : "Messages";
+  });
+}
+function startMessagesNavPolling() {
+  if (messagesNavTimer) return;
+  messagesNavTimer = setInterval(async () => {
+    if (document.hidden || !messagesNav.allowed) return;
+    try {
+      const session = await getLocalSession();
+      if (!session || session.user.id !== messagesNav.uid) {
+        document.querySelectorAll(".nav-messages,.nav-messages-drawer").forEach(el => el.remove());
+        messagesNav = { uid: "", allowed: false, unread: 0, at: 0 };
+        return;
+      }
+      const { data, error } = await sb.rpc("chat", { p_action: "unread", p_data: {} });
+      if (!error) updateMessagesNav(data?.unread || 0);
+    } catch (_) {}
+  }, 20000);
+}
+
+async function addProfileMessageActions(container, person) {
+  if (!container || !person?.id) return;
+  try {
+    const session = await getLocalSession();
+    if (!session || session.user.id === person.id || USE_MOCK) return;
+    await refreshMessagesAccess(session);
+    if (!messagesNav.allowed || messagesNav.uid !== session.user.id) return;
+    const { data, error } = await sb.rpc("chat", { p_action: "contact", p_data: { user_id: person.id } });
+    if (error || !data?.allowed || !container.isConnected) return;
+    container.querySelectorAll("[data-profile-message]").forEach(el => el.remove());
+    const discord = /^\d{15,22}$/.test(String(person.discord_id || ""))
+      ? `<a class="small" data-profile-message href="https://discord.com/users/${esc(person.discord_id)}" target="_blank" rel="noopener noreferrer">Open Discord profile</a>` : "";
+    container.insertAdjacentHTML("afterbegin",
+      `<a class="primary small" data-profile-message href="${esc(civshopsHref("messages/", { to: person.id }))}">Message</a> ${discord}`);
+    container.hidden = false;
+  } catch (_) {}
+}
+
 function navLeftHtml() {
   const k = navPageKey();
   return '<span class="nav-left">' +
@@ -3117,7 +3203,13 @@ async function renderNav() {
     drawer += navDrawerUserCard(profile, name, true, profilePath(profile, session.user.id));
     const unread = await unreadP;
     navUnreadForHint = unread;
-    rightExtra += navBellHtml(unread);
+    await refreshMessagesAccess(session);
+    if (messagesNav.allowed && messagesNav.uid === session.user.id) {
+      drawer += navDrawerLink(messagesNavHref(), "Messages", "messages", "nav-messages-drawer",
+        `<span data-messages-drawer>Messages${messagesNav.unread ? " (" + Number(messagesNav.unread) + ")" : ""}</span>`);
+      startMessagesNavPolling();
+    }
+    rightExtra += navMessagesHtml() + navBellHtml(unread);
     drawer += navDrawerLink(pageHref("settings"), "Settings", "settings");
     drawer += navDrawerLink(pageHref("wallet"), "Wallet", "wallet");
     drawer += navDrawerLink(civshopsHref("home/"), "CivShops", "store");
@@ -3144,6 +3236,7 @@ async function renderNav() {
     rightExtra += `<span class="tag warn" title="add ?resetmock to the URL to wipe test data">local test mode</span>`;
   }
 
+  if (!session) messagesNav = { uid: "", allowed: false, unread: 0, at: 0 };
   const wasOpen = document.body.classList.contains("nav-menu-open");
   nav.classList.toggle("nav-logged", !!session);
   nav.innerHTML =
