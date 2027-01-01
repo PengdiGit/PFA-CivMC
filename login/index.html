@@ -38,7 +38,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="../app.js?v=106"></script>
+<script src="../app.js?v=107"></script>
 <script>
 if (location.search.includes("timedout")) {
   setMsg(document.getElementById("msg"), "You were logged out. If your account was timed out, ask a mod or admin.", "err");
@@ -95,6 +95,7 @@ document.getElementById("form").addEventListener("submit", async e => {
   let adding = addingAccount;
   try { adding = adding || sessionStorage.getItem(ADD_ACCOUNT_KEY) === "1"; sessionStorage.removeItem(ADD_ACCOUNT_KEY); } catch (e) {}
   if (adding) await rememberCurrentAccount({ force: true });
+  await getSession();
   goPostAuth();
 });
 </script>

@@ -782,7 +782,28 @@ function wireNavMenu() {
     });
   }
 }
-/** Share the Supabase session across pengworld.net so PFA and CivShops use one login. */
+const LOGIN_SHARE_KEY = "pengworld_login_share";
+const LOGIN_SHARE_TEST_IDS = [
+  "c1b50103-210b-4ddf-88ad-51c1f0ba2377",
+  "0356cb03-b7c0-4b8d-8a55-ae415124c0f2"
+];
+function loginShareOn() {
+  try { return localStorage.getItem(LOGIN_SHARE_KEY) === "1"; } catch (e) { return false; }
+}
+function setLoginShare(on) {
+  try {
+    if (on) localStorage.setItem(LOGIN_SHARE_KEY, "1");
+    else localStorage.removeItem(LOGIN_SHARE_KEY);
+  } catch (e) {}
+}
+function canShareLogin(profile) {
+  if (!profile || stillTimedOut(profile)) return false;
+  return !!(profile.is_head || LOGIN_SHARE_TEST_IDS.includes(profile.id));
+}
+function authStorageKey() {
+  try { return "sb-" + new URL(SUPABASE_URL).hostname.split(".")[0] + "-auth-token"; }
+  catch (e) { return "sb-auth-token"; }
+}
 function pengworldAuthStorage() {
   const host = typeof location !== "undefined" ? (location.hostname || "") : "";
   const shared = host === "pengworld.net" || host.endsWith(".pengworld.net");
@@ -804,9 +825,7 @@ function pengworldAuthStorage() {
   }
   function cookieClear(name) {
     cookieSet(name, "", 0);
-    if (shared) {
-      document.cookie = name + "=; Path=/; Max-Age=0; SameSite=Lax";
-    }
+    if (shared) document.cookie = name + "=; Path=/; Max-Age=0; SameSite=Lax";
   }
   function clearChunks(key) {
     const n = Number(cookieGet(prefix + key + ".n") || "0");
@@ -831,41 +850,95 @@ function pengworldAuthStorage() {
     for (let i = 0; i < n; i++) cookieSet(prefix + key + "." + i, String(value).slice(i * CHUNK, (i + 1) * CHUNK), ttl);
     cookieSet(prefix + key + ".n", String(n), ttl);
   }
+  function impersonating() {
+    try { return typeof isImpersonating === "function" && isImpersonating(); } catch (e) { return false; }
+  }
+  window.pengworldWriteSession = function (key, value) {
+    if (!shared || !value || impersonating()) return;
+    try { writeChunks(key, value); cookieClear(outName); } catch (e) {}
+  };
   return {
     getItem(key) {
+      let local = null;
+      try { local = localStorage.getItem(key); } catch (e) {}
+      if (!shared || impersonating()) return local;
       try {
-        if (shared && cookieGet(outName) === "1") {
-          try { localStorage.removeItem(key); } catch (e) {}
-          return null;
-        }
-        if (shared) {
-          const fromCookie = readChunks(key);
-          if (fromCookie != null) {
-            try { localStorage.setItem(key, fromCookie); } catch (e) {}
-            return fromCookie;
+        if (loginShareOn()) {
+          if (cookieGet(outName) === "1") {
+            try { localStorage.removeItem(key); } catch (e) {}
+            setLoginShare(false);
+            return null;
+          }
+          const cookie = readChunks(key);
+          if (cookie != null) {
+            try { localStorage.setItem(key, cookie); } catch (e) {}
+            return cookie;
+          }
+        } else if (!local && cookieGet(outName) !== "1") {
+          const cookie = readChunks(key);
+          if (cookie != null) {
+            window._pengworldProvisionalShare = true;
+            try { localStorage.setItem(key, cookie); } catch (e) {}
+            return cookie;
           }
         }
-        let local = null;
-        try { local = localStorage.getItem(key); } catch (e) {}
-        if (shared && local) {
-          try { writeChunks(key, local); cookieClear(outName); } catch (e) {}
-        }
-        return local;
-      } catch (e) {
-        try { return localStorage.getItem(key); } catch (err) { return null; }
-      }
+      } catch (e) {}
+      return local;
     },
     setItem(key, value) {
       try { localStorage.setItem(key, value); } catch (e) {}
-      if (!shared) return;
-      try { writeChunks(key, value); cookieClear(outName); } catch (e) {}
+      if (!shared || impersonating()) return;
+      try {
+        if (loginShareOn() || readChunks(key) != null) {
+          writeChunks(key, value);
+          cookieClear(outName);
+        }
+      } catch (e) {}
     },
     removeItem(key) {
       try { localStorage.removeItem(key); } catch (e) {}
-      if (!shared) return;
-      try { clearChunks(key); cookieSet(outName, "1", 60 * 60 * 24 * 400); } catch (e) {}
+      if (shared && !impersonating() && loginShareOn()) {
+        try { clearChunks(key); cookieSet(outName, "1", 60 * 60 * 24 * 400); } catch (e) {}
+      }
+      setLoginShare(false);
     }
   };
+}
+async function syncLoginShare(session, profile) {
+  if (typeof isImpersonating === "function" && isImpersonating()) return true;
+  if (session && canShareLogin(profile)) {
+    setLoginShare(true);
+    window._pengworldProvisionalShare = false;
+    try {
+      const key = authStorageKey();
+      const raw = localStorage.getItem(key);
+      if (raw && typeof window.pengworldWriteSession === "function") window.pengworldWriteSession(key, raw);
+    } catch (e) {}
+    return true;
+  }
+  if (window._pengworldProvisionalShare) {
+    window._pengworldProvisionalShare = false;
+    setLoginShare(false);
+    try { await sb.auth.signOut({ scope: "local" }); } catch (e) {}
+    try { localStorage.removeItem(authStorageKey()); } catch (e) {}
+    return false;
+  }
+  setLoginShare(false);
+  return true;
+}
+function watchSharedLogin() {
+  const host = typeof location !== "undefined" ? (location.hostname || "") : "";
+  if (!(host === "pengworld.net" || host.endsWith(".pengworld.net"))) return;
+  function snap() {
+    return String(document.cookie || "").split(";").map(s => s.trim()).filter(s => s.indexOf("pwauth.") === 0).sort().join(";");
+  }
+  let last = snap();
+  document.addEventListener("visibilitychange", () => {
+    const now = snap();
+    if (document.visibilityState !== "visible") { last = now; return; }
+    if (now !== last) location.reload();
+    last = now;
+  });
 }
 let sb;
 try {
@@ -2960,6 +3033,14 @@ async function getSession() {
         return null;
       }
       const session = await getLocalSession();
+      if (session) {
+        const profile = await getProfile(session.user.id);
+        const keepShare = await syncLoginShare(session, profile);
+        if (!keepShare) {
+          _validatedSession = { at: Date.now(), session: null, inflight: null };
+          return null;
+        }
+      }
       _validatedSession = { at: Date.now(), session, inflight: null };
       return session;
     } catch (e) {
@@ -5091,6 +5172,7 @@ snapPfaBannerCrop();
 
 hydrateIcons();
 
+watchSharedLogin();
 renderNav().catch(e => {
   console.error(e);
   const n = document.getElementById("nav");
